@@ -4,6 +4,7 @@ import { BASE_STYLES } from '../../ui/tokens/design-tokens.js';
 import { aiEngine, AI_MODELS } from '../../core/AIEngine.js';
 import type { AIStatus, LoadProgress } from '../../core/AIEngine.js';
 import '../../ui/index.js';
+import { icon } from '../../ui/status.js';
 
 /**
  * `<uwc-ai-engine-panel>`
@@ -72,19 +73,17 @@ export class UwcAIEnginePanel extends LitElement {
       <div class="panel">
         <div class="panel-header">
           <div class="panel-title">
-            🤖 Local AI Engine
-            <span class="${pillClass}">
-              ${isReady ? '✓' : ''} ${this._msg || pillLabel}
-            </span>
+            ${icon('robot')} Local AI Engine
+            <uwc-tag severity=${isReady ? 'success' : this._status === 'error' || this._status === 'no-gpu' ? 'danger' : this._status === 'loading' ? 'info' : 'secondary'} icon=${isReady ? 'check-circle-fill' : ''} value=${this._msg || pillLabel} rounded size="small"></uwc-tag>
           </div>
           ${isReady ? html`
-            <uwc-button size="small" variant="secondary" @click="${() => aiEngine.unload()}">✕ Unload model</uwc-button>
+            <uwc-button size="small" variant="secondary" icon="x-lg" @click="${() => aiEngine.unload()}">Unload model</uwc-button>
           ` : ''}
         </div>
 
         ${this._status === 'no-gpu' ? html`
           <div class="no-gpu-warn">
-            ⚠ <strong>WebGPU is not available</strong> in this browser.
+            ${icon('exclamation-triangle-fill','warning')} <strong>WebGPU is not available</strong> in this browser.
             AI features require Chrome 113+, Edge 113+, or Firefox Nightly with WebGPU enabled.
             All PDF tools (Merge, Compress, Sign, Extract) still work normally.
           </div>
@@ -93,12 +92,12 @@ export class UwcAIEnginePanel extends LitElement {
         ${!isReady && this._status !== 'no-gpu' ? html`
           <div class="controls">
             <uwc-dropdown class="model-select" ?disabled="${isLoading}"
-              .options="${AI_MODELS.map(m => ({ label: `${m.label} · ${m.size}${m.id === AI_MODELS[0]?.id ? ' ← start here' : ''}`, value: m.id }))}"
+              .options="${AI_MODELS.map(m => ({ label: `${m.label} · ${m.size}${m.id === AI_MODELS[0]?.id ? ' (start here)' : ''}`, value: m.id }))}"
               .value="${aiEngine.modelId}"
               @uwc-change="${(e: CustomEvent) => aiEngine.setModel(e.detail.value as any)}"></uwc-dropdown>
             <uwc-button variant="help" ?loading="${isLoading}" ?disabled="${isLoading}"
-              @click="${() => aiEngine.load()}">
-              ⬇ Load AI Model
+              icon="download" @click="${() => aiEngine.load()}">
+              Load AI Model
             </uwc-button>
           </div>
           <div class="cache-note">

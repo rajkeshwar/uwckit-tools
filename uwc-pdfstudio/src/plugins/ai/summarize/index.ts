@@ -5,12 +5,13 @@ import { pdfEngine, PluginRegistry } from '../../../core/index.js';
 import { aiEngine } from '../../../core/AIEngine.js';
 import type { IPlugin, PluginMeta } from '../../../core/index.js';
 import '../../../ui/index.js';
+import { statusLine, icon } from '../../../ui/status.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
-  id: 'ai-summarize', name: 'AI Summarize', icon: 'card-text', tag: 'uwc-plugin-summarize',
+  id: 'ai-summarize', name: 'Summarise PDF', icon: 'card-text', tag: 'uwc-plugin-summarize',
   description: 'Generate TL;DR, key points, executive briefs or ELI5 summaries from any PDF.',
-  category: 'ai', order: 1,
+  category: 'ai', order: 1, badge: 'New',
 };
 class SummarizePlugin implements IPlugin { readonly meta = META; }
 PluginRegistry.instance.register(new SummarizePlugin());
@@ -72,7 +73,7 @@ export class UwcPluginSummarize extends LitElement {
         </uwc-button>
       </div>
 
-      ${this._status ? html`<div class="status">${this._status}</div>` : ''}
+      ${this._status ? html`<div class="status">${statusLine(this._status)}</div>` : ''}
 
       ${this._output ? html`
         <div class="output-area ${this._streaming ? 'streaming' : ''} ${this._streaming ? 'cursor' : ''}">

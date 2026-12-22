@@ -7,13 +7,14 @@ import type {
   SignatureAnnotation, ShapeAnnotation, FreehandAnnotation, HighlightAnnotation,
 } from '../../core/index.js';
 import '../../ui/index.js';
+import { statusLine, icon } from '../../ui/status.js';
 
 const RENDER_SCALE = 1.5;
 
 const META: PluginMeta = {
   id: 'sign-annotate', name: 'Sign & Annotate', icon: 'pen', tag: 'uwc-plugin-sign',
   description: 'Add signatures, text, shapes and highlights directly on a PDF.',
-  category: 'pdf', order: 5,
+  category: 'pdf', order: 4,
 };
 class SignPlugin implements IPlugin { readonly meta = META; }
 PluginRegistry.instance.register(new SignPlugin());
@@ -736,7 +737,7 @@ export class UwcPluginSign extends LitElement {
     const T  = (t: ToolId) => this._activeTool === t;
     const shapeIcons: Record<string, string> = { rect: 'square', ellipse: 'circle', line: 'slash-lg', arrow: 'arrow-right' };
     const tb = (icon: string, title: string, active: boolean, onClick: () => void) => html`
-      <uwc-button iconOnly size="small" variant="${active ? 'primary' : 'secondary'}" ?soft="${active}" ?text="${!active}"
+      <uwc-button icon-only size="small" variant="${active ? 'primary' : 'secondary'}" ?soft="${active}" ?text="${!active}"
         icon="${icon}" ariaLabel="${title}" title="${title}" @click="${onClick}"></uwc-button>`;
 
     return html`
@@ -745,7 +746,7 @@ export class UwcPluginSign extends LitElement {
           @files-selected="${(e: CustomEvent) => this._loadFile(e.detail as File[])}">
         </ps-file-drop>
       </div>
-      ${this._status ? html`<div class="file-info">${this._status}</div>` : ''}
+      ${this._status ? html`<div class="file-info">${statusLine(this._status)}</div>` : ''}
 
       ${this._pdfJsDoc ? html`
       <div class="editor">
@@ -764,7 +765,7 @@ export class UwcPluginSign extends LitElement {
             <div class="tb-drop">
               ${tb('highlighter', 'Highlight', T('highlight') || T('highlight-brush'),
                    () => this._setTool(T('highlight-brush') ? 'highlight-brush' : 'highlight'))}
-              <uwc-button class="tb-caret" iconOnly text size="small" variant="secondary" icon="chevron-down" ariaLabel="Highlight options"
+              <uwc-button class="tb-caret" icon-only text size="small" variant="secondary" icon="chevron-down" ariaLabel="Highlight options"
                 @click="${(e: Event) => { e.stopPropagation(); this._showHlDrop = !this._showHlDrop; this._showShapesDrop = false; }}"></uwc-button>
               ${this._showHlDrop ? html`
               <div class="tb-pop">
@@ -790,12 +791,12 @@ export class UwcPluginSign extends LitElement {
             <div class="tb-drop">
               ${tb(this._curShapeIcon, 'Shape', ['rect', 'ellipse', 'line', 'arrow'].includes(this._activeTool),
                    () => this._setTool(this._curShapeTool))}
-              <uwc-button class="tb-caret" iconOnly text size="small" variant="secondary" icon="chevron-down" ariaLabel="Shape options"
+              <uwc-button class="tb-caret" icon-only text size="small" variant="secondary" icon="chevron-down" ariaLabel="Shape options"
                 @click="${(e: Event) => { e.stopPropagation(); this._showShapesDrop = !this._showShapesDrop; this._showHlDrop = false; }}"></uwc-button>
               ${this._showShapesDrop ? html`
               <div class="tb-pop tb-pop-row">
                 ${Object.entries(shapeIcons).map(([t, icon]) => html`
-                  <uwc-button iconOnly text size="small" variant="secondary" icon="${icon}" ariaLabel="${t}" title="${t}"
+                  <uwc-button icon-only text size="small" variant="secondary" icon="${icon}" ariaLabel="${t}" title="${t}"
                     @click="${() => { this._curShapeTool = t as any; this._curShapeIcon = icon; this._setTool(t as ToolId); this._showShapesDrop = false; }}"></uwc-button>`)}
               </div>` : ''}
             </div>
@@ -827,7 +828,7 @@ export class UwcPluginSign extends LitElement {
 
           <div class="tb-group">
             ${tb('arrow-counterclockwise', 'Undo', false, () => this._undo())}
-            <uwc-button iconOnly text size="small" variant="danger" icon="trash" ariaLabel="Clear page" title="Clear page"
+            <uwc-button icon-only text size="small" variant="danger" icon="trash" ariaLabel="Clear page" title="Clear page"
               @click="${() => this._clearPage()}"></uwc-button>
           </div>
         </div>
@@ -835,7 +836,7 @@ export class UwcPluginSign extends LitElement {
         <!-- Signature hint bar -->
         ${this._pendingSig ? html`
         <div class="hint-bar">
-          ✍ Click anywhere on the PDF to place the signature.
+          ${icon('vector-pen')} Click anywhere on the PDF to place the signature.
           <uwc-button size="xs" variant="secondary"
             @click="${()=>{this._pendingSig=null;this._setTool('select');}}">Cancel</uwc-button>
         </div>` : ''}
@@ -843,10 +844,10 @@ export class UwcPluginSign extends LitElement {
         <!-- Page nav -->
         <div class="page-nav">
           <uwc-button size="small" variant="secondary" ?disabled="${this._currentPage<=1}"
-            @click="${async()=>{this._currentPage--;await this.updateComplete;await this._renderPage(this._currentPage);}}">← Prev</uwc-button>
+            @click="${async()=>{this._currentPage--;await this.updateComplete;await this._renderPage(this._currentPage);}}" icon="arrow-left" label="Prev"></uwc-button>
           <span>Page ${this._currentPage} of ${this._totalPages}</span>
           <uwc-button size="small" variant="secondary" ?disabled="${this._currentPage>=this._totalPages}"
-            @click="${async()=>{this._currentPage++;await this.updateComplete;await this._renderPage(this._currentPage);}}">Next →</uwc-button>
+            @click="${async()=>{this._currentPage++;await this.updateComplete;await this._renderPage(this._currentPage);}}" icon="arrow-right" icon-pos="right" label="Next"></uwc-button>
         </div>
 
         <!-- Canvas viewport -->
@@ -862,10 +863,10 @@ export class UwcPluginSign extends LitElement {
                   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();this._commitText();}
                 }}"></textarea>
               <div class="text-hint">
-                <span>Ctrl+Enter ✓  ·  Esc ✕</span>
+                <span>Ctrl+Enter to confirm · Esc to cancel</span>
                 <span>
                   <uwc-button size="small" icon="check2" label="Done" @click="${this._commitText}"></uwc-button>
-                  <uwc-button size="small" variant="secondary" outline iconOnly icon="x-lg" ariaLabel="Cancel"
+                  <uwc-button size="small" variant="secondary" outline icon-only icon="x-lg" ariaLabel="Cancel"
                     @click="${()=>{this._textPortalOpen=false;this._textPortalEl.style.display='none';this._textTa.value=''}}"></uwc-button>
                 </span>
               </div>

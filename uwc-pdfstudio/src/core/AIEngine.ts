@@ -91,7 +91,7 @@ class AIEngineService {
         },
       });
 
-      this._emit('ready', `✓ ${this._modelId.split('-').slice(0, 3).join(' ')}`);
+      this._emit('ready', `${this._modelId.split('-').slice(0, 3).join(' ')}`);
       this._emitProgress({ progress: 100, text: 'Model ready' });
     } catch (e) {
       this._emit('error', (e as Error).message);

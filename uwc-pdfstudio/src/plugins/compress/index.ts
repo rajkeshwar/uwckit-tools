@@ -4,11 +4,14 @@ import { BASE_STYLES } from '../../ui/tokens/design-tokens.js';
 import { pdfEngine, PDFEngine, PluginRegistry } from '../../core/index.js';
 import type { IPlugin, PluginMeta } from '../../core/index.js';
 import '../../ui/index.js';
+import { icon } from '../../ui/status.js';
+import { toolSteps, toolLayout, toolEmpty } from '../../ui/layout.js';
+
 
 const META: PluginMeta = {
   id: 'compress', name: 'Compress PDF', icon: 'file-zip', tag: 'uwc-plugin-compress',
   description: 'Reduce PDF file size by re-rendering pages at lower resolution.',
-  category: 'pdf', order: 3,
+  category: 'pdf', order: 2,
 };
 class CompressPlugin implements IPlugin { readonly meta = META; }
 PluginRegistry.instance.register(new CompressPlugin());
@@ -18,21 +21,7 @@ export class UwcPluginCompress extends LitElement {
   static styles = css`
     ${BASE_STYLES}
     :host { display: block; }
-    .form-area { max-width: 600px; }
-    .drop-wrap { max-width: 600px; }
-    .slider-section { margin-top: var(--uwc-space-5); max-width: 600px; display: flex; flex-direction: column; gap: var(--uwc-space-4); }
-    .slider-row { display: flex; flex-direction: column; gap: var(--uwc-space-1); }
-    .slider-label { display: flex; justify-content: space-between; font-size: var(--ps-text-sm); font-weight: var(--ps-weight-medium); color: var(--uwc-text-secondary); }
-    .slider-val   { color: var(--uwc-color-primary); font-weight: var(--ps-weight-semibold); }
-    input[type=range] { width: 100%; accent-color: var(--uwc-color-primary); }
-    .info-hint { margin-top: var(--uwc-space-2); padding: var(--uwc-space-2) var(--uwc-space-3); background: var(--ps-primary-soft); border-radius: var(--uwc-radius-md); font-size: var(--ps-text-xs); color: var(--uwc-text-secondary); }
-    .actions { margin-top: var(--uwc-space-5); display: flex; gap: var(--uwc-space-3); flex-wrap: wrap; }
-    .result  { margin-top: var(--uwc-space-4); padding: var(--uwc-space-4); max-width: 600px; background: var(--uwc-surface-sunken); border-radius: var(--uwc-radius-lg); border: 1px solid var(--uwc-border); }
-    .stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--uwc-space-3); margin-top: var(--uwc-space-3); }
-    .stat     { text-align: center; padding: var(--uwc-space-3); background: var(--uwc-surface); border-radius: var(--uwc-radius-md); }
-    .stat-val { font-size: var(--ps-text-lg); font-weight: var(--ps-weight-bold); color: var(--uwc-color-primary); }
-    .stat-lbl { font-size: var(--ps-text-xs); color: var(--uwc-text-muted); margin-top: 2px; }
-    uwc-progress { margin-top: var(--uwc-space-4); max-width: 600px; display: block; }
+    .hint { color: var(--uwc-text-secondary); font-size: var(--ps-text-xs); }
   `;
 
   @state() private _file:    File | null = null;
@@ -46,46 +35,38 @@ export class UwcPluginCompress extends LitElement {
 
   render() {
     const saving = Math.round((this._result?.ratio ?? 0) * 100);
+    const step = this._result ? 2 : this._file ? 1 : 0;
     return html`
-      <div class="drop-wrap">
-        <ps-file-drop accept=".pdf" label="Drop a PDF to compress"
-          @files-selected="${(e: CustomEvent) => { this._file = (e.detail as File[])[0] ?? null; this._result = null; }}">
-        </ps-file-drop>
-      </div>
-
-      <div class="slider-section">
-        <div class="slider-row">
-          <uwc-slider fluid min="0.3" max="1.5" step="0.1" .value="${this._scale}" label="Render scale"
-            @uwc-change="${(e: CustomEvent) => this._scale = e.detail.value}"></uwc-slider>
-          <div class="info-hint">Lower scale = smaller file. Best for image-heavy PDFs. Text becomes rasterized.</div>
-        </div>
-        <div class="slider-row">
-          <uwc-slider fluid min="10" max="90" step="5" .value="${this._quality}" label="JPEG quality"
-            @uwc-change="${(e: CustomEvent) => this._quality = e.detail.value}"></uwc-slider>
-        </div>
-      </div>
-
-      ${this._busy ? html`<ps-progress .value="${this._progress}" .max="${this._total}" label="Compressing…" status="${this._status}"></ps-progress>` : ''}
-
-      ${this._result ? html`
-        <div class="result">
-          <div style="font-weight:var(--ps-weight-semibold);color:var(--uwc-color-success)">✅ Compressed — saved ${saving}%</div>
-          <div class="stat-row">
-            <div class="stat"><div class="stat-val">${(this._result.originalSize/1024).toFixed(0)} KB</div><div class="stat-lbl">Original</div></div>
-            <div class="stat"><div class="stat-val">${(this._result.compressedSize/1024).toFixed(0)} KB</div><div class="stat-lbl">Compressed</div></div>
-            <div class="stat"><div class="stat-val" style="color:var(--uwc-color-success)">${saving}%</div><div class="stat-lbl">Saved</div></div>
-          </div>
-        </div>` : ''}
-
-      <div class="actions">
-        <uwc-button variant="primary" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}" @click="${this._compress}" icon="file-zip">
-          Compress PDF
-        </uwc-button>
-        ${this._result ? html`
-          <uwc-button variant="secondary" @click="${this._download}" icon="download">
-            Download compressed.pdf
-          </uwc-button>` : ''}
-      </div>
+      <uwc-stack gap="lg">
+        ${toolSteps(step, [['Add file', 'One PDF'], ['Tune', 'Scale & quality'], ['Compress & save', 'Download result']])}
+        ${toolLayout(html`
+          <ps-file-drop accept=".pdf" label="Drop a PDF to compress"
+            @files-selected="${(e: CustomEvent) => { this._file = (e.detail as File[])[0] ?? null; this._result = null; }}"></ps-file-drop>
+          ${this._result ? html`
+            <uwc-grid cols="3" gap="md">
+              <uwc-stat label="Original" value="${(this._result.originalSize / 1024).toFixed(0)} KB"></uwc-stat>
+              <uwc-stat label="Compressed" value="${(this._result.compressedSize / 1024).toFixed(0)} KB"></uwc-stat>
+              <uwc-stat label="Saved" value="${saving}%" severity="success" icon="arrow-down-circle"></uwc-stat>
+            </uwc-grid>` : this._file ? '' : toolEmpty('file-earmark-arrow-down', 'Your PDF will appear here', 'Add a file above to see its size and how much you can save.')}`,
+        html`
+          <uwc-card ink title=${this._result ? `Saved ${saving}%` : 'Ready to compress'} subtitle=${this._file ? this._file.name : 'Add a PDF to begin'}>
+            ${this._busy ? html`<ps-progress .value="${this._progress}" .max="${this._total}" label="Compressing…" status="${this._status}"></ps-progress>` : ''}
+            ${!this._busy && this._status.startsWith('❌') ? html`<ps-progress status="${this._status}"></ps-progress>` : ''}
+            <uwc-stack gap="sm" slot="footer">
+              <uwc-button fluid icon="file-zip" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}" @click="${this._compress}">Compress PDF</uwc-button>
+              ${this._result ? html`<uwc-button fluid variant="secondary" icon="download" @click="${this._download}">Download compressed.pdf</uwc-button>` : ''}
+            </uwc-stack>
+          </uwc-card>
+          <uwc-card outline title="Options">
+            <uwc-stack gap="md">
+              <uwc-slider fluid min="0.3" max="1.5" step="0.1" .value="${this._scale}" label="Render scale" show-value
+                @uwc-change="${(e: CustomEvent) => this._scale = e.detail.value}"></uwc-slider>
+              <span class="hint">Lower scale = smaller file. Best for image-heavy PDFs. Text becomes rasterized.</span>
+              <uwc-slider fluid min="10" max="90" step="5" .value="${this._quality}" label="JPEG quality" show-value value-suffix="%"
+                @uwc-change="${(e: CustomEvent) => this._quality = e.detail.value}"></uwc-slider>
+            </uwc-stack>
+          </uwc-card>`)}
+      </uwc-stack>
     `;
   }
 

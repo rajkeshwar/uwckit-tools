@@ -46,19 +46,10 @@ export class BcDialogs extends LitElement {
 
   // ── Image dialog ───────────────────────────────────────────
   private setupImgModal(): void {
-    const zone = this.$('img-upload-zone');
-    const fi = this.$('img-file') as HTMLInputElement | null;
-    fi?.addEventListener('change', (e) => this.handleImgFile((e.target as HTMLInputElement).files?.[0]));
-    zone?.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
-    zone?.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-    zone?.addEventListener('drop', (e) => {
-      e.preventDefault(); zone.classList.remove('dragover');
-      const f = (e as DragEvent).dataTransfer?.files?.[0];
+    this.$('img-upload-zone')?.addEventListener('uwc-select', (e) => {
+      const f = (e as CustomEvent<{ files: File[] }>).detail.files?.[0];
+      (e.target as HTMLElement & { clear?: () => void }).clear?.();
       if (f?.type.startsWith('image/')) this.handleImgFile(f);
-    });
-    (this.$('img-q') as HTMLInputElement | null)?.addEventListener('input', (e) => {
-      const v = (e.target as HTMLInputElement).value;
-      const out = this.$('img-q-val'); if (out) out.textContent = v + '%';
     });
     ['img-alt', 'img-caption'].forEach((id) =>
       this.$(id)?.addEventListener('uwc-input', () => this.buildImgMD()));
@@ -78,7 +69,7 @@ export class BcDialogs extends LitElement {
   private processImg(): void {
     if (!this.imgFileCache) return;
     const maxW = parseInt((this.$('img-maxw') as UwcDropdown | null)?.value ?? '800') || 800;
-    const quality = parseInt((this.$('img-q') as HTMLInputElement).value) / 100;
+    const quality = Number((this.$('img-q') as unknown as { value: number }).value) / 100;
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
@@ -143,23 +134,17 @@ export class BcDialogs extends LitElement {
     set('img-settings-wrap', 'none');
     set('img-copy-btn', 'none');
     set('img-recompress-btn', 'none');
-    (this.$('img-file') as HTMLInputElement).value = '';
+    (this.$('img-upload-zone') as (HTMLElement & { clear?: () => void }) | null)?.clear?.();
     const alt = this.$('img-alt') as ValueEl | null; if (alt) alt.value = '';
     const cap = this.$('img-caption') as ValueEl | null; if (cap) cap.value = '';
-    const q = this.$('img-q') as HTMLInputElement; q.value = '75';
-    const qv = this.$('img-q-val'); if (qv) qv.textContent = '75%';
+    const q = this.$('img-q') as (HTMLElement & { value: number }) | null; if (q) q.value = 75;
   }
 
   // ── Header dialog ──────────────────────────────────────────
   private setupHeaderModal(): void {
-    const fi = this.$('hdr-file') as HTMLInputElement | null;
-    const zone = this.$('hdr-upload-zone');
-    fi?.addEventListener('change', (e) => this.handleHdrFile((e.target as HTMLInputElement).files?.[0]));
-    zone?.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
-    zone?.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-    zone?.addEventListener('drop', (e) => {
-      e.preventDefault(); zone.classList.remove('dragover');
-      const f = (e as DragEvent).dataTransfer?.files?.[0];
+    this.$('hdr-upload-zone')?.addEventListener('uwc-select', (e) => {
+      const f = (e as CustomEvent<{ files: File[] }>).detail.files?.[0];
+      (e.target as HTMLElement & { clear?: () => void }).clear?.();
       if (f?.type.startsWith('image/')) this.handleHdrFile(f);
     });
   }
@@ -181,7 +166,7 @@ export class BcDialogs extends LitElement {
     const rm = this.$('hdr-remove-btn'); if (rm) rm.style.display = '';
     controller.closeModal('header-modal');
     controller.showToast('Header applied to all pages (except cover)', 'success');
-    controller.setStatus('✓ Header applied');
+    controller.setStatus('Header applied');
   }
 
   private removeHeaderImage(): void {
@@ -195,19 +180,10 @@ export class BcDialogs extends LitElement {
 
   // ── Watermark dialog ───────────────────────────────────────
   private setupWatermarkModal(): void {
-    const fi = this.$('wm-file') as HTMLInputElement | null;
-    const zone = this.$('wm-upload-zone');
-    fi?.addEventListener('change', (e) => this.handleWmFile((e.target as HTMLInputElement).files?.[0]));
-    zone?.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
-    zone?.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-    zone?.addEventListener('drop', (e) => {
-      e.preventDefault(); zone.classList.remove('dragover');
-      const f = (e as DragEvent).dataTransfer?.files?.[0];
+    this.$('wm-upload-zone')?.addEventListener('uwc-select', (e) => {
+      const f = (e as CustomEvent<{ files: File[] }>).detail.files?.[0];
+      (e.target as HTMLElement & { clear?: () => void }).clear?.();
       if (f?.type.startsWith('image/')) this.handleWmFile(f);
-    });
-    (this.$('wm-opacity') as HTMLInputElement | null)?.addEventListener('input', (e) => {
-      const v = (e.target as HTMLInputElement).value;
-      const out = this.$('wm-opacity-val'); if (out) out.textContent = v + '%';
     });
   }
 
@@ -224,13 +200,13 @@ export class BcDialogs extends LitElement {
       controller.showToast('Please upload a watermark image first', 'warn');
       return;
     }
-    const rotate = (this.$('wm-rotate') as HTMLInputElement).checked;
-    const opacity = parseInt((this.$('wm-opacity') as HTMLInputElement).value) / 100;
+    const rotate = (this.$('wm-rotate') as unknown as { checked: boolean }).checked;
+    const opacity = Number((this.$('wm-opacity') as unknown as { value: number }).value) / 100;
     controller.setWatermark(this.wmTempBlob, this.wmTempUrl, rotate, opacity);
     const rm = this.$('wm-remove-btn'); if (rm) rm.style.display = '';
     controller.closeModal('watermark-modal');
     controller.showToast('Watermark applied to all pages (except cover)', 'success');
-    controller.setStatus('✓ Watermark applied');
+    controller.setStatus('Watermark applied');
   }
 
   private removeWatermark(): void {
@@ -255,12 +231,12 @@ export class BcDialogs extends LitElement {
         </ul>
         <div slot="footer" class="print-tip-actions">
           <uwc-button variant="secondary" @click=${() => c.closeModal('printTipOverlay')}>Cancel</uwc-button>
-          <uwc-button variant="primary" @click=${() => { c.closeModal('printTipOverlay'); c.doPrint(); }}>Open Print Dialog →</uwc-button>
+          <uwc-button variant="primary" icon="printer" @click=${() => { c.closeModal('printTipOverlay'); c.doPrint(); }}>Open Print Dialog</uwc-button>
         </div>
       </uwc-dialog>
 
       <!-- AI GUIDE DIALOG -->
-      <uwc-dialog id="ai-guide-modal" header="Generate with AI — Book, Question or Notes" width="700px">
+      <uwc-dialog id="ai-guide-modal" header="Generate with AI — Book, Question or Notes" width="min(1040px, 96vw)">
         <uwc-stack gap="md">
           <div class="ai-hero">
             <div class="ai-hero-glow"></div>
@@ -295,7 +271,8 @@ export class BcDialogs extends LitElement {
           <uwc-box pad="md">
             <p class="ai-tags-title">Tags by format</p>
             <uwc-grid cols="1 sm:2 md:3" gap="md">
-              <uwc-card title="📖 Book" style="--uwc-card-title-color:var(--amber)">
+              <uwc-card title="Book" outline>
+                <uwc-icon slot="eyebrow" name="book" tile="warning" size="1.1rem"></uwc-icon>
                 <uwc-stack gap="sm">
                   ${this.tagRow(':::cover ... :::', 'warning', 'Cover page')}
                   ${this.tagRow(':::toc:::', 'warning', 'Table of contents')}
@@ -303,7 +280,8 @@ export class BcDialogs extends LitElement {
                   ${this.tagRow(':::pagebreak:::', 'warning', 'New page')}
                 </uwc-stack>
               </uwc-card>
-              <uwc-card title="📝 Question" style="--uwc-card-title-color:var(--blue)">
+              <uwc-card title="Question" outline>
+                <uwc-icon slot="eyebrow" name="patch-question" tile="info" size="1.1rem"></uwc-icon>
                 <uwc-stack gap="sm">
                   ${this.tagRow(':::paper ... :::', 'info', 'Exam header (school optional)')}
                   ${this.tagRow(':::section{...}:::', 'info', 'Section banner')}
@@ -317,7 +295,8 @@ export class BcDialogs extends LitElement {
                   ${this.tagRow(':::result:::', 'info', 'Marks / signature box')}
                 </uwc-stack>
               </uwc-card>
-              <uwc-card title="🗒️ Notes &amp; shared" style="--uwc-card-title-color:var(--green)">
+              <uwc-card title="Notes &amp; shared" outline>
+                <uwc-icon slot="eyebrow" name="journal-text" tile="success" size="1.1rem"></uwc-icon>
                 <uwc-stack gap="sm">
                   ${this.tagRow(':::info / :::tip ...', 'success', 'Callout boxes')}
                   ${this.tagRow(':::two-col ... :::', 'success', 'Two columns')}
@@ -338,32 +317,19 @@ export class BcDialogs extends LitElement {
 
       <!-- IMAGE DIALOG -->
       <uwc-dialog id="img-modal" header="Insert Image" width="500px">
-        <div class="upload-zone" id="img-upload-zone">
-          <input type="file" id="img-file" accept="image/*">
-          <div class="upload-ico"><uwc-icon name="folder2-open" size="32px"></uwc-icon></div>
-          <p>Click or drag &amp; drop an image<br><span style="font-size:10px;color:var(--muted)">JPG · PNG · GIF · WebP</span></p>
-        </div>
+        <uwc-fileupload id="img-upload-zone" accept="image/*" hint="JPG · PNG · GIF · WebP" drop-label="Drop an image here or" browse-label="browse" file-limit="1"></uwc-fileupload>
         <div id="img-settings-wrap" style="display:none">
           <uwc-stack gap="md" style="padding-top:10px">
             <div class="img-preview-wrap">
               <img id="img-thumb" src="" alt="">
               <div class="img-meta" id="img-meta">—</div>
             </div>
-            <uwc-flex align="center" gap="md">
-              <label style="font-size:11.5px;color:var(--muted);min-width:80px;flex-shrink:0">Max width</label>
-              <uwc-dropdown id="img-maxw" fluid @uwc-change=${() => this.processImg()}></uwc-dropdown>
+            <uwc-dropdown id="img-maxw" fluid label="Max width" float-label="over" @uwc-change=${() => this.processImg()}></uwc-dropdown>
             </uwc-flex>
-            <uwc-flex align="center" gap="md">
-              <label style="font-size:11.5px;color:var(--muted);min-width:80px;flex-shrink:0">Quality</label>
-              <input type="range" id="img-q" min="30" max="95" value="75" style="flex:1;accent-color:var(--gold)">
-              <span id="img-q-val" style="font-size:11px;color:var(--muted);min-width:32px">75%</span>
-            </uwc-flex>
+            <uwc-slider id="img-q" fluid label="Quality" show-value value-suffix="%" min="30" max="95" value="75"></uwc-slider>
             <uwc-inputtext id="img-alt" label="Alt text" float-label="over" placeholder="Image description" fluid></uwc-inputtext>
             <uwc-inputtext id="img-caption" label="Caption" float-label="over" placeholder="Optional figure caption" fluid></uwc-inputtext>
-            <uwc-stack gap="xs">
-              <label style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Generated Markdown — copy &amp; paste into editor</label>
-              <uwc-textarea id="img-md-out" readonly rows="3" resize="none" fluid></uwc-textarea>
-            </uwc-stack>
+            <uwc-textarea id="img-md-out" label="Generated Markdown — copy &amp; paste into editor" float-label="over" readonly rows="3" resize="none" fluid></uwc-textarea>
           </uwc-stack>
         </div>
         <div slot="footer">
@@ -378,11 +344,7 @@ export class BcDialogs extends LitElement {
       <!-- HEADER IMAGE DIALOG -->
       <uwc-dialog id="header-modal" header="Page Header Image" width="500px">
         <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Upload a brand header image. It will appear at the top of every book page — ideal for company logos or document headers.</p>
-        <div class="upload-zone" id="hdr-upload-zone">
-          <input type="file" id="hdr-file" accept="image/*">
-          <div class="upload-ico"><uwc-icon name="tag-fill" size="32px"></uwc-icon></div>
-          <p>Click or drag &amp; drop a header image<br><span style="font-size:10px;color:var(--muted)">Recommended: wide banner, max height 70 px on page</span></p>
-        </div>
+        <uwc-fileupload id="hdr-upload-zone" accept="image/*" hint="Recommended: wide banner, max height 70 px on page" drop-label="Drop a header image here or" browse-label="browse" file-limit="1"></uwc-fileupload>
         <div id="hdr-preview-wrap" style="display:none;margin-top:14px">
           <p style="font-size:11px;color:var(--muted);margin-bottom:6px">Preview (how it appears on pages):</p>
           <div style="border:1px solid var(--border);border-radius:5px;overflow:hidden;max-height:80px">
@@ -401,25 +363,12 @@ export class BcDialogs extends LitElement {
       <!-- WATERMARK DIALOG -->
       <uwc-dialog id="watermark-modal" header="Watermark Image" width="500px">
         <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Upload a watermark image (e.g. logo or "CONFIDENTIAL" stamp). It will appear faintly in the center of every page.</p>
-        <div class="upload-zone" id="wm-upload-zone">
-          <input type="file" id="wm-file" accept="image/*">
-          <div class="upload-ico"><uwc-icon name="droplet-fill" size="32px"></uwc-icon></div>
-          <p>Click or drag &amp; drop a watermark image</p>
-        </div>
+        <uwc-fileupload id="wm-upload-zone" accept="image/*" hint="PNG with transparency works best" drop-label="Drop a watermark image here or" browse-label="browse" file-limit="1"></uwc-fileupload>
         <div id="wm-preview-wrap" style="display:none;margin-top:14px">
           <img id="wm-preview-img" src="" alt="" style="max-width:100%;max-height:80px;border-radius:5px;opacity:.4;display:block;margin:0 auto">
         </div>
-        <div style="margin-top:14px">
-          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12px;color:var(--text)">
-            <input type="checkbox" id="wm-rotate" style="accent-color:var(--gold)">
-            Rotate 45° (diagonal watermark)
-          </label>
-        </div>
-        <uwc-flex align="center" gap="md" style="margin-top:12px">
-          <label style="font-size:11.5px;color:var(--muted);min-width:60px;flex-shrink:0">Opacity</label>
-          <input type="range" id="wm-opacity" min="5" max="40" value="15" style="flex:1;accent-color:var(--gold)">
-          <span id="wm-opacity-val" style="font-size:11px;color:var(--muted);min-width:32px">15%</span>
-        </uwc-flex>
+        <uwc-checkbox id="wm-rotate" label="Rotate 45° (diagonal watermark)" style="margin-top:14px"></uwc-checkbox>
+        <uwc-slider id="wm-opacity" fluid label="Opacity" show-value value-suffix="%" min="5" max="40" value="15" style="margin-top:12px"></uwc-slider>
         <div slot="footer">
           <uwc-button variant="primary" id="wm-apply-btn" label="Apply Watermark" icon="check2" icon-pos="left"
             @click=${() => this.applyWatermark()}></uwc-button>

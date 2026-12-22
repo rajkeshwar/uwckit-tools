@@ -5,6 +5,7 @@ import { pdfEngine, PDFEngine, PluginRegistry } from '../../../core/index.js';
 import { aiEngine } from '../../../core/AIEngine.js';
 import type { IPlugin, PluginMeta } from '../../../core/index.js';
 import '../../../ui/index.js';
+import { statusLine, icon } from '../../../ui/status.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
@@ -95,7 +96,7 @@ export class UwcPluginTranslate extends LitElement {
           </uwc-button>` : ''}
       </div>
 
-      ${this._status ? html`<div class="status">${this._status}</div>` : ''}
+      ${this._status ? html`<div class="status">${statusLine(this._status)}</div>` : ''}
 
       ${this._output ? html`
         <div class="output-area ${this._streaming ? 'streaming cursor' : ''}">${this._output}</div>` : ''}

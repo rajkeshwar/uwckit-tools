@@ -5,6 +5,7 @@ import { pdfEngine, PluginRegistry } from '../../../core/index.js';
 import { aiEngine } from '../../../core/AIEngine.js';
 import type { IPlugin, PluginMeta } from '../../../core/index.js';
 import '../../../ui/index.js';
+import { icon } from '../../../ui/status.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
@@ -133,7 +134,7 @@ export class UwcPluginChat extends LitElement {
       </div>
       ${this._docName ? html`
         <div class="doc-info">
-          📄 <strong>${this._docName}</strong> loaded — ${this._docText.length.toLocaleString()} chars extracted.
+          ${icon('file-earmark-pdf')} <strong>${this._docName}</strong> loaded — ${this._docText.length.toLocaleString()} chars extracted.
           Ask anything about it below.
         </div>` : ''}
 
@@ -235,7 +236,7 @@ export class UwcPluginChat extends LitElement {
       updated[updated.length - 1] = { role: 'assistant', content: full };
       this._history = updated;
     } catch (e) {
-      this._history = [...this._history, { role: 'assistant', content: `❌ ${(e as Error).message}` }];
+      this._history = [...this._history, { role: 'assistant', content: `Error: ${(e as Error).message}` }];
     } finally {
       this._thinking = false; this._streaming = false; this._streamBuf = '';
       this._scroll();

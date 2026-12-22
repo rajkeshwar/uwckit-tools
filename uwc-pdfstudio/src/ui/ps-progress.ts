@@ -1,5 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { statusLine } from './status.js';
 
 /** `<ps-progress>` — adapter over `<uwc-progressbar>` with a status line. */
 @customElement('ps-progress')
@@ -21,7 +22,7 @@ export class PsProgress extends LitElement {
         mode=${this.indeterminate ? 'indeterminate' : 'determinate'}
         .value=${this.value} .max=${this.max || 100}
         ?showValue=${!this.indeterminate}></uwc-progressbar>
-      ${this.status ? html`<div class="status">${this.status}</div>` : ''}`;
+      ${this.status ? html`<div class="status">${statusLine(this.status)}</div>` : ''}`;
   }
 }
 

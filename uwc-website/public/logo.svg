@@ -1,0 +1,6 @@
+<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="40" height="40" rx="10" fill="#6366f1"/>
+  <!-- U lettermark: two stems + bottom arc -->
+  <path d="M12 10 L12 24 A8 8 0 0 1 28 24 L28 10"
+        stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/>
+</svg>

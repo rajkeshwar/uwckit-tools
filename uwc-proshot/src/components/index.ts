@@ -7,3 +7,4 @@ export { PsProgressBar }          from './ps-progress-bar.js';
 export { PsNotificationHost }     from './ps-notification-host.js';
 export { PsLoaderOverlay }        from './ps-loader-overlay.js';
 export { PsCollapsibleSidebar }   from './ps-collapsible-sidebar.js';
+export { PsTabbar }               from './ps-tabbar.js';

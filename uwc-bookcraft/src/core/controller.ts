@@ -5,8 +5,8 @@
 //  every action here. DOM lookups use the stable ids from the
 //  original BookCraft markup.
 // ═══════════════════════════════════════════════════════════════
-import type { BookTheme, DocMode, PreviewMode } from './types.js';
-import { THEME_LABELS } from './types.js';
+import type { BookTheme, DocMode, PaperSize, PreviewMode } from './types.js';
+import { THEME_LABELS, PAPERS } from './types.js';
 import { SAMPLE, QUESTION_SAMPLE, NOTES_SAMPLE } from './sample.js';
 import { imageStore } from './images.js';
 import {
@@ -30,7 +30,11 @@ class AppController {
   isDark = true;
   previewMode: PreviewMode = 'book';
   margin = '2.4cm';
-  fontSize = '11.5pt';
+  fontSize = '11pt';
+  paper: PaperSize = 'a5';
+  runHead = true;
+  pageNums = true;
+  wmDraft = false;
 
   headerBlob: Blob | null = null;
   headerBlobUrl: string | null = null;
@@ -67,7 +71,6 @@ class AppController {
     this.applyModeToChrome();
     this.render();
     ed?.focus({ preventScroll: true });
-    this.setStatus('Ready — BookCraft');
     // The shared <tools-frame> owns the persisted light/dark scheme; mirror it.
     this.isDark = document.documentElement.dataset.uwcColorScheme !== 'light';
     window.isDark = this.isDark;
@@ -98,7 +101,19 @@ class AppController {
       wmUrl: this.wmBlobUrl,
       wmRotate: this.wmRotate,
       wmOpacity: this.wmOpacity,
+      paper: this.paper,
+      runHead: this.runHead ? this.docTitle() : null,
+      pageNums: this.pageNums,
+      wmDraft: this.wmDraft,
     };
+  }
+
+  /** Book title = first H1 / cover heading, used by the header, running head and exports. */
+  docTitle(): string {
+    const md = this.editor?.value ?? '';
+    const cover = md.match(/^:::\s*cover\s*\n(?:#+\s*)?([^\n]+)/m);
+    const h1 = md.match(/^#\s+(.+)$/m);
+    return (cover?.[1] ?? h1?.[1] ?? 'Untitled book').trim();
   }
 
   async render(): Promise<void> {
@@ -114,15 +129,74 @@ class AppController {
     const resolved = await imageStore.resolveRefs(raw);
     const body = renderBody(resolved, this.docMode);
 
+    // The preview is one continuous sheet with dashed "Page Break" markers; paper size,
+    // running header and folios apply to print / PDF and the HTML export.
     prev.innerHTML = buildSinglePage(body, this.theme, this.margin, this.fontSize, this.decor(), this.docMode);
 
-    const pageInfo = document.getElementById('page-info');
-    if (pageInfo) pageInfo.textContent = '';
-
     highlightCode(prev);
+    const pages = this.docMode === 'book' ? prev.querySelectorAll('.page-break-visual').length + 1 : 1;
+    this.updateStats(words, pages);
+
     renderMermaid(prev);
     if (this.docMode === 'book') setTimeout(() => generateTOC(prev), 50);
     if (this.previewMode === 'plain') this.applyPreviewModeStyles();
+  }
+
+  /** Status-bar counters, the preview badge and the header breadcrumb. */
+  private updateStats(words: number, pages: number): void {
+    const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('sb-words', `${words.toLocaleString()} words`);
+    set('sb-pages', `${pages} page${pages === 1 ? '' : 's'}`);
+    set('sb-read', `≈ ${Math.max(1, Math.ceil(words / 200))} min read`);
+    const pv = document.getElementById('pv-info') as (HTMLElement & { value?: string }) | null;
+    if (pv) pv.value = `${PAPERS[this.paper].short} · ${pages} page${pages === 1 ? '' : 's'}`;
+    const crumbs = document.getElementById('crumbs') as (HTMLElement & { model?: unknown }) | null;
+    const title = this.docTitle();
+    if (crumbs && crumbs.dataset.title !== title) {
+      crumbs.dataset.title = title;
+      crumbs.model = [{ label: 'BookCraft' }, { label: title }];
+    }
+    (document.querySelector('bc-app') as (HTMLElement & { setOutline?: (h: Array<{ level: number; text: string; line: number }>) => void }) | null)
+      ?.setOutline?.(this.headings());
+  }
+
+  /** Markdown headings (outside code fences) with their line numbers. */
+  headings(): Array<{ level: number; text: string; line: number }> {
+    const out: Array<{ level: number; text: string; line: number }> = [];
+    let fence = false;
+    (this.editor?.value ?? '').split('\n').forEach((ln, i) => {
+      if (/^\s*(```|~~~)/.test(ln)) { fence = !fence; return; }
+      const m = !fence && ln.match(/^(#{1,4})\s+(.+?)\s*#*$/);
+      if (m) out.push({ level: m[1]!.length, text: m[2]!, line: i });
+    });
+    return out;
+  }
+
+  /** Put the caret on a source line and scroll the editor to it. */
+  gotoLine(line: number): void {
+    const ed = this.editor;
+    if (!ed) return;
+    const lines = ed.value.split('\n');
+    const off = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+    this.switchMobileTab('editor');
+    ed.focus();
+    ed.setSelectionRange(off, off + (lines[line]?.length ?? 0));
+    const lh = parseFloat(getComputedStyle(ed).lineHeight) || 24;
+    ed.scrollTop = Math.max(0, line * lh - ed.clientHeight / 3);
+  }
+
+  /** Full-screen preview ("Present"). */
+  present(): void {
+    const el = document.getElementById('preview-panel');
+    if (!el?.requestFullscreen) { this.showToast('Full-screen is not available in this browser', 'warn'); return; }
+    void el.requestFullscreen().catch(() => this.showToast('Could not enter full-screen', 'warn'));
+  }
+
+  /** Focus a tab of the right-hand inspector (Page · Theme · Export). */
+  showInspector(tab: 'page' | 'theme' | 'export'): void {
+    const insp = document.getElementById('inspector') as (HTMLElement & { tab?: string }) | null;
+    if (insp) insp.tab = tab;
+    this.switchMobileTab('settings');
   }
 
   // ── Document mode (book / question / notes) ────────────────
@@ -227,8 +301,8 @@ class AppController {
   // ── Theme / preview / page settings ────────────────────────
   setTheme(t: BookTheme): void {
     this.theme = t;
-    const dd = document.getElementById('theme-select') as (HTMLElement & { value?: string }) | null;
-    if (dd && dd.value !== t) dd.value = t;
+    const insp = document.getElementById('inspector') as (HTMLElement & { theme?: string }) | null;
+    if (insp) insp.theme = t;
     void this.render();
     this.setStatus('Theme → ' + THEME_LABELS[t]);
   }
@@ -268,10 +342,15 @@ class AppController {
     this.scheduleRender();
   }
 
+  setPaper(v: PaperSize): void { this.paper = v; this.syncPageSettings(); this.scheduleRender(); }
+  setRunHead(on: boolean): void { this.runHead = on; this.scheduleRender(); }
+  setPageNums(on: boolean): void { this.pageNums = on; this.scheduleRender(); }
+  setDraftMark(on: boolean): void { this.wmDraft = on; this.scheduleRender(); }
+
   private syncPageSettings(): void {
-    const ctrl = document.getElementById('page-settings-ctrl') as
-      (HTMLElement & { margin?: string; fontSize?: string }) | null;
-    if (ctrl) { ctrl.margin = this.margin; ctrl.fontSize = this.fontSize; }
+    const ctrl = document.getElementById('inspector') as
+      (HTMLElement & { margin?: string; fontSize?: string; paper?: string }) | null;
+    if (ctrl) { ctrl.margin = this.margin; ctrl.fontSize = this.fontSize; ctrl.paper = this.paper; }
   }
 
   // ── Header / watermark ─────────────────────────────────────
@@ -349,14 +428,18 @@ class AppController {
       wmBlob: this.wmBlob,
       wmRotate: this.wmRotate,
       wmOpacity: this.wmOpacity,
+      paper: this.paper,
+      runHead: this.runHead ? this.docTitle() : null,
+      pageNums: this.pageNums,
+      wmDraft: this.wmDraft,
     };
   }
 
-  doPrint(): void { doPrint(this.margin, this.fontSize); }
+  doPrint(): void { doPrint(this.margin, this.fontSize, this.paper, this.runHead ? this.docTitle() : null, this.pageNums); }
   downloadAIInstructions(): void {
     downloadAIInstructions();
     this.closeModal('ai-guide-modal');
-    this.setStatus('✓ AI instruction file downloaded');
+    this.setStatus('AI instruction file downloaded');
     this.showToast('Instruction file downloaded — upload it to any AI to get started!', 'success');
   }
 
@@ -370,7 +453,7 @@ class AppController {
       const html = await buildFullHTML(this.ctx());
       dlBlob(new Blob([html], { type: 'text/html' }), getBookTitle(md) + '.html');
       this.hideToast();
-      this.setStatus('✓ HTML exported');
+      this.setStatus('HTML exported');
       return;
     }
 
@@ -380,7 +463,7 @@ class AppController {
         const { blob, filename } = await exportEPUB(this.ctx());
         dlBlob(blob, filename);
         this.hideToast();
-        this.setStatus('✓ EPUB exported');
+        this.setStatus('EPUB exported');
         this.showToast('EPUB saved', 'success');
       } catch (err) {
         this.hideToast();
@@ -399,7 +482,7 @@ class AppController {
     el.textContent = msg;
     el.classList.toggle('ok', !isErr);
     el.classList.toggle('err', isErr);
-    setTimeout(() => el.classList.remove('ok', 'err'), 2500);
+    setTimeout(() => { el.classList.remove('ok', 'err'); if (el.textContent === msg) el.textContent = ''; }, 2500);
   }
 
   /**
@@ -433,10 +516,11 @@ class AppController {
   }
 
   // ── Mobile: one pane at a time (≤768px; ignored on desktop) ─
-  switchMobileTab(tab: 'editor' | 'preview'): void {
+  switchMobileTab(tab: 'editor' | 'preview' | 'settings'): void {
     const app = document.querySelector('bc-app');
     app?.classList.toggle('mv-editor', tab === 'editor');
     app?.classList.toggle('mv-preview', tab === 'preview');
+    app?.classList.toggle('mv-settings', tab === 'settings');
     const sel = document.getElementById('mobile-pane') as (HTMLElement & { value?: string }) | null;
     if (sel && sel.value !== tab) sel.value = tab;
     if (tab === 'editor') this.editor?.focus({ preventScroll: true });

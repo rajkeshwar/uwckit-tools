@@ -25,8 +25,8 @@ import './app/ps-app.js';
 // ── Register plugins ──────────────────────────────────────────────────────────
 engine.registerPlugin(new BgStudioPlugin());
 engine.registerPlugin(new SmartCropPlugin());
-engine.registerPlugin(new PassportPrintPlugin());
 engine.registerPlugin(new EnhancePlugin());
+engine.registerPlugin(new PassportPrintPlugin());
 
 // ── Mount app shell ───────────────────────────────────────────────────────────
 const root = document.getElementById('app');

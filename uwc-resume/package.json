@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "web-dev-server --config web-dev-server.config.mjs",
     "start": "web-dev-server --config web-dev-server.config.mjs",
-    "build": "tsc --noEmit && rollup -c rollup.config.js",
+    "build": "tsc --noEmit && rollup -c rollup.config.js && node ../scripts/finalize-standalone.mjs resume",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },

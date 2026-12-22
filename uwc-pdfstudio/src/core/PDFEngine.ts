@@ -51,20 +51,55 @@ export class PDFEngine implements IPDFEngine {
 
   // ── MERGE ──────────────────────────────────────────────────
 
+  /** Page count of a PDF without rendering it (used by the merge list). */
+  async pageCount(file: File): Promise<number> {
+    const { PDFDocument } = await loader.pdfLib();
+    const doc = await PDFDocument.load(await this._readBuf(file), { ignoreEncryption: true });
+    return doc.getPageCount();
+  }
+
   async merge(
     files: File[],
     onProgress?: (n: number, total: number) => void,
+    opts: { bookmarks?: boolean; keepMetadata?: boolean } = {},
   ): Promise<MergeResult> {
-    const { PDFDocument } = await loader.pdfLib();
+    const lib = await loader.pdfLib();
+    const { PDFDocument, PDFName, PDFHexString } = lib;
     const merged = await PDFDocument.create();
+    const marks: Array<{ title: string; ref: unknown }> = [];
 
     for (let i = 0; i < files.length; i++) {
       const buf = await this._readBuf(files[i]!);
       const src  = await PDFDocument.load(buf);
       const pgs  = await merged.copyPages(src, src.getPageIndices());
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      pgs.forEach((p: any) => merged.addPage(p));
+      pgs.forEach((p: any, k: number) => {
+        merged.addPage(p);
+        if (k === 0) marks.push({ title: files[i]!.name.replace(/\.pdf$/i, ''), ref: p.ref });
+      });
+      if (i === 0 && opts.keepMetadata) {
+        const t = src.getTitle(), a = src.getAuthor(), s = src.getSubject(), k = src.getKeywords();
+        if (t) merged.setTitle(t);
+        if (a) merged.setAuthor(a);
+        if (s) merged.setSubject(s);
+        if (k) merged.setKeywords(k.split(/[\s,;]+/).filter(Boolean));
+      }
       onProgress?.(i + 1, files.length);
+    }
+
+    if (opts.bookmarks && marks.length) {
+      // One outline entry per source file, pointing at its first page.
+      const ctx = merged.context;
+      const root = ctx.nextRef();
+      const refs = marks.map(() => ctx.nextRef());
+      marks.forEach((m, i) => {
+        const d = ctx.obj({ Title: PDFHexString.fromText(m.title), Parent: root, Dest: [m.ref, PDFName.of('Fit')] });
+        if (i > 0) d.set(PDFName.of('Prev'), refs[i - 1]);
+        if (i < marks.length - 1) d.set(PDFName.of('Next'), refs[i + 1]);
+        ctx.assign(refs[i], d);
+      });
+      ctx.assign(root, ctx.obj({ Type: 'Outlines', First: refs[0], Last: refs[refs.length - 1], Count: marks.length }));
+      merged.catalog.set(PDFName.of('Outlines'), root);
     }
 
     const bytes = await merged.save();

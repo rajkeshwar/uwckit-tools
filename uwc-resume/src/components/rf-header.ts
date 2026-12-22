@@ -27,8 +27,12 @@ export class RfHeader extends LitElement {
 
   /** Rebuild the mode-aware menus. */
   refresh(): void {
-    const tpl = byId<UwcMenu>('menu-template');
-    if (tpl) tpl.items = this.templateItems();
+    const tpl = byId<UwcSelect>('tpl-select');
+    if (tpl) {
+      const bio = controller.docMode === 'biodata';
+      tpl.options = (bio ? BIODATA_TEMPLATE_OPTIONS : TEMPLATE_OPTIONS).map((o) => ({ label: o.label, value: o.value }));
+      tpl.value = bio ? controller.currentBio : controller.currentTpl;
+    }
     const exp = byId<UwcSplit>('btn-export');
     if (exp) exp.items = this.exportItems();
   }
@@ -41,7 +45,7 @@ export class RfHeader extends LitElement {
   }
 
   private async wire(): Promise<void> {
-    await Promise.all(['uwc-menu', 'uwc-selectbutton', 'uwc-splitbutton'].map((t) => customElements.whenDefined(t)));
+    await Promise.all(['uwc-dropdown', 'uwc-selectbutton', 'uwc-splitbutton'].map((t) => customElements.whenDefined(t)));
     const c = controller;
 
     const sel = byId<UwcSelect>('mode-switch');
@@ -54,16 +58,11 @@ export class RfHeader extends LitElement {
       });
     }
 
-    const file = byId<UwcMenu>('menu-file');
-    if (file) {
-      file.items = [
-        { label: 'Add Photo',    icon: 'camera',            command: () => c.pickPhoto() },
-        { label: 'Remove Photo', icon: 'person-x',          command: () => c.removePhoto() },
-        { separator: true },
-        { label: 'Load Sample',  icon: 'file-earmark-text', command: () => c.loadSample() },
-        { label: 'Clear Editor', icon: 'trash',             command: () => c.clearEditor() },
-      ];
-    }
+    byId<UwcSelect>('tpl-select')?.addEventListener('uwc-change', (e) => {
+      const v = (e as CustomEvent<{ value: string }>).detail.value;
+      if (!v) return;
+      if (c.docMode === 'biodata') c.setBiodataTemplate(v as never); else c.setTemplate(v as never);
+    });
 
     const exp = byId<UwcSplit>('btn-export');
     exp?.addEventListener('uwc-click', () => void c.exportAs('pdf'));
@@ -81,25 +80,6 @@ export class RfHeader extends LitElement {
       { separator: true },
       { label: c.docMode === 'biodata' ? 'HTML' : 'Markdown', icon: 'markdown', command: () => void c.exportAs('md') },
     ];
-  }
-
-  /** The Template menu — resume designs or biodata frames per mode. */
-  private templateItems(): MenuItem[] {
-    const c = controller;
-    if (c.docMode === 'biodata') {
-      return BIODATA_TEMPLATE_OPTIONS.map((o) => ({
-        label: o.label,
-        icon: o.value === c.currentBio ? 'check2' : o.icon,
-        command: () => c.setBiodataTemplate(o.value),
-      }));
-    }
-    const group = (g: 'Professional' | 'Fancy'): MenuItem[] =>
-      TEMPLATE_OPTIONS.filter((o) => o.group === g).map((o) => ({
-        label: o.label,
-        icon: o.value === c.currentTpl ? 'check2' : o.icon,
-        command: () => c.setTemplate(o.value),
-      }));
-    return [...group('Professional'), { separator: true }, ...group('Fancy')];
   }
 }
 

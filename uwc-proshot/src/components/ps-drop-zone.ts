@@ -26,7 +26,6 @@ export class PsDropZone extends LitElement {
     .name { font-weight: 600; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `;
 
-  @property() icon = '';
   @property() label = 'Drop file here';
   @property() hint = 'or click to browse';
   @property() accept = 'image/*';

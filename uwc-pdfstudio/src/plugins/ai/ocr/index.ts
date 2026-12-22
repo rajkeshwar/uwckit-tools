@@ -5,6 +5,7 @@ import { pdfEngine, PDFEngine, PluginRegistry, loader } from '../../../core/inde
 import { aiEngine } from '../../../core/AIEngine.js';
 import type { IPlugin, PluginMeta } from '../../../core/index.js';
 import '../../../ui/index.js';
+import { statusLine, icon } from '../../../ui/status.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
@@ -79,11 +80,11 @@ export class UwcPluginOcr extends LitElement {
       </div>
 
       <div class="wasm-note">
-        ⚡ OCR runs via <strong>Tesseract.js WebAssembly</strong> — first run downloads ~8 MB language model, then it's cached offline.
+        ${icon('lightning-charge-fill','warning')} OCR runs via <strong>Tesseract.js WebAssembly</strong> — first run downloads ~8 MB language model, then it's cached offline.
       </div>
 
       ${this._busy ? html`<ps-progress .value="${this._progress}" .max="${100}" indeterminate="${this._progress === 0}" status="${this._status}"></ps-progress>` : ''}
-      ${this._status && !this._busy ? html`<div class="status">${this._status}</div>` : ''}
+      ${this._status && !this._busy ? html`<div class="status">${statusLine(this._status)}</div>` : ''}
 
       <div class="actions">
         <uwc-button variant="primary" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}" @click="${this._runOcr}" icon="upc-scan">

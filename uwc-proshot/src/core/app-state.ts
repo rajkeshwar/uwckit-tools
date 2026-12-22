@@ -1,4 +1,4 @@
-import type { IAppState } from './types.js';
+import type { IAppState, ViewMode, SessionPhoto } from './types.js';
 import type { EventBus } from './event-bus.js';
 
 /**
@@ -15,6 +15,11 @@ export class AppState implements IAppState {
   private _enhanceSourceBmp:  ImageBitmap | null = null;
   private _globalStatus = 'Ready';
   private _globalStatusActive = false;
+  private _view: ViewMode = 'after';
+  fileName = '';
+  enhanced = false;
+  photos: SessionPhoto[] = [];
+  currentPhoto = -1;
 
   constructor(private readonly _bus: EventBus) {}
 
@@ -46,6 +51,14 @@ export class AppState implements IAppState {
   set enhanceSourceBmp(v: ImageBitmap | null) {
     this._enhanceSourceBmp = v;
     if (v) this._bus.emit('send:to-enhance', { bmp: v });
+  }
+
+  get view() { return this._view; }
+  set view(v: ViewMode) { this._view = v; this._bus.emit('view:change', { view: v }); }
+
+  /** Pipeline stages applied to the current photo (shown as "N edits"). */
+  get edits(): number {
+    return (this._studioResultBmp ? 1 : 0) + (this._cropResultBmp ? 1 : 0) + (this.enhanced ? 1 : 0);
   }
 
   get globalStatus() { return this._globalStatus; }

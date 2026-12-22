@@ -2,6 +2,7 @@ import type { IPlugin, IEngine } from './types.js';
 import type { NotificationType } from './types.js';
 import { EventBus } from './event-bus.js';
 import { AppState } from './app-state.js';
+import { bitmapFromFile } from './image-utils.js';
 
 /**
  * Engine — the application core.
@@ -40,6 +41,29 @@ export class Engine implements IEngine {
   onTabSwitch(cb: (pluginId: string) => void): void {
     this._tabSwitchCallback = cb;
     this.bus.on('tab:switch', ({ tabId }) => cb(tabId));
+  }
+
+  /** Add photos to the shared session and open the last one. */
+  async addPhotos(files: File[]): Promise<void> {
+    for (const f of files) {
+      const bmp = await bitmapFromFile(f);
+      const c = document.createElement('canvas');
+      const k = 120 / Math.max(bmp.width, bmp.height);
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+      this.state.photos = [...this.state.photos, { name: f.name, bmp, thumb: c.toDataURL('image/jpeg', 0.7) }];
+    }
+    if (files.length) this.selectPhoto(this.state.photos.length - 1);
+  }
+
+  selectPhoto(i: number): void {
+    const ph = this.state.photos[i];
+    if (!ph) return;
+    this.state.currentPhoto = i;
+    this.state.fileName = ph.name;
+    this.state.enhanced = false;
+    this.bus.emit('session:photo', { bmp: ph.bmp, name: ph.name });
+    this.bus.emit('session:change', {});
   }
 
   notify(msg: string, type: NotificationType = 'info'): void {

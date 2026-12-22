@@ -16,6 +16,8 @@ export interface IEngine {
   registerPlugin(plugin: IPlugin): void;
   getPlugins(): IPlugin[];
   switchTab(pluginId: string): void;
+  addPhotos(files: File[]): Promise<void>;
+  selectPhoto(i: number): void;
   notify(msg: string, type?: NotificationType): void;
   showLoader(title: string, desc: string): void;
   updateLoader(pct: number, msg: string): void;
@@ -32,7 +34,17 @@ export interface IAppState {
   enhanceSourceBmp: ImageBitmap | null;
   globalStatus: string;
   globalStatusActive: boolean;
+  fileName: string;
+  view: ViewMode;
+  enhanced: boolean;
+  readonly edits: number;
+  photos: SessionPhoto[];
+  currentPhoto: number;
 }
+
+export interface SessionPhoto { name: string; bmp: ImageBitmap; thumb: string; }
+export type ViewMode = 'before' | 'after' | 'split';
+export type ExportKind = 'jpg' | 'png' | 'sheet';
 
 // ─── Event Bus Types ─────────────────────────────────────────────────────────
 export type NotificationType = 'info' | 'success' | 'error';
@@ -43,6 +55,11 @@ export interface AppEventMap {
   'send:to-crop':      { bmp: ImageBitmap };
   'send:to-enhance':   { bmp: ImageBitmap };
   'send:to-passport':  { bmp: ImageBitmap };
+  'session:change':    Record<string, never>;
+  'session:pick':      Record<string, never>;
+  'session:photo':     { bmp: ImageBitmap; name: string };
+  'view:change':       { view: ViewMode };
+  'export:request':    { kind: ExportKind };
   'notify':            { msg: string; type: NotificationType };
   'status:update':     { msg: string; active: boolean };
   'loader:show':       { title: string; desc: string };
@@ -69,6 +86,8 @@ export interface SwatchDef {
 export interface PillDef {
   id: string;
   label: string;
+  /** Optional Bootstrap icon name shown before the label. */
+  icon?: string;
 }
 
 export interface BgGradientDef {

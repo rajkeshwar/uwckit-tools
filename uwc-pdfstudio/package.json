@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "web-dev-server --config web-dev-server.config.mjs",
-    "build": "tsc --noEmit && rollup -c rollup.config.js",
+    "build": "tsc --noEmit && rollup -c rollup.config.js && node ../scripts/finalize-standalone.mjs pdfstudio",
     "build:watch": "rollup -c rollup.config.js --watch",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"

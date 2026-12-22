@@ -5,7 +5,8 @@
 //  diagrams. Uses the global `marked`, `hljs` and `mermaid` UMD
 //  builds loaded via CDN (see index.html).
 // ═══════════════════════════════════════════════════════════════
-import type { BookTheme, DocMode } from './types.js';
+import type { BookTheme, DocMode, PaperSize } from './types.js';
+import { PAPERS } from './types.js';
 
 /** Header-image / watermark decoration applied to every (non-cover) page. */
 export interface PageDecor {
@@ -13,6 +14,14 @@ export interface PageDecor {
   wmUrl: string | null;
   wmRotate: boolean;
   wmOpacity: number;
+  /** Paper preset — drives the page width / aspect ratio. */
+  paper: PaperSize;
+  /** Small running title at the top of every inner page (null = off). */
+  runHead: string | null;
+  /** Folio ("— 2 —") at the bottom of every inner page. */
+  pageNums: boolean;
+  /** "DRAFT" text watermark across every page. */
+  wmDraft: boolean;
 }
 
 const CALLOUT_TYPES = ['info', 'warning', 'danger', 'tip', 'note', 'sidebar'];
@@ -324,12 +333,23 @@ export function renderBody(raw: string, mode: DocMode): string {
   return injectMermaid(marked.parse(processed), blocks);
 }
 
+const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Inline CSS variables that size a page for the chosen paper + margin + font. */
+export function pageVars(margin: string, fontSize: string, paper: PaperSize): string {
+  const pp = PAPERS[paper];
+  const [rw, rh] = pp.ratio.split('/').map((n) => parseFloat(n));
+  return `--bm:${margin};--bf:${fontSize};--pw:${pp.width};--par:${pp.ratio};--ph:${((rh ?? 1) / (rw ?? 1)).toFixed(4)}`;
+}
+
 function decorHtml(decor: PageDecor): { hdr: string; wm: string; hasHdr: string } {
   const hdr = decor.headerUrl
     ? `<div class="page-header-img"><img src="${decor.headerUrl}" alt="header"></div>` : '';
   const wmClass = decor.wmRotate ? 'watermark-layer wm-rotate' : 'watermark-layer';
-  const wm = decor.wmUrl
+  const img = decor.wmUrl
     ? `<div class="${wmClass}" style="opacity:${decor.wmOpacity}"><img src="${decor.wmUrl}" alt="watermark"></div>` : '';
+  const draft = decor.wmDraft ? '<div class="watermark-layer wm-text" aria-hidden="true"><span>DRAFT</span></div>' : '';
+  const wm = img + draft;
   return { hdr, wm, hasHdr: hdr ? ' has-header' : '' };
 }
 
@@ -356,12 +376,17 @@ function buildPageHTML(
   const { hdr, wm, hasHdr } = decorHtml(decor);
   const innerContent = nodes.map((n) =>
     n.nodeType === 1 ? (n as Element).outerHTML : (n.nodeValue?.trim() ? n.nodeValue : '')).join('');
-  return `<div class="book-page theme-${theme}${hasHdr}"
-    style="--bm:${margin};--bf:${fontSize}" data-pg="${idx}">
+  // The cover page carries neither a running header nor a folio.
+  const isCover = innerContent.includes('book-cover');
+  const head = decor.runHead && !isCover ? `<div class="running-head">${esc(decor.runHead)}</div>` : '';
+  const foot = decor.pageNums && !isCover ? `<div class="page-footer">— ${idx} —</div>` : '';
+  return `<div class="book-page paged theme-${theme}${hasHdr}${head ? ' has-run-head' : ''}"
+    style="${pageVars(margin, fontSize, decor.paper)}" data-pg="${idx}">
     ${hdr}
     ${wm}
+    ${head}
     <div class="page-inner">${innerContent}</div>
-    <div class="page-footer">— ${idx} —</div>
+    ${foot}
   </div>`;
 }
 
