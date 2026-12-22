@@ -15,21 +15,19 @@ export class WebsiteFeatureSection extends LitElement {
     h1, h2, h3, h4, p { margin: 0; }
     img { display: block; max-width: 100%; }
 
-    :host { background: linear-gradient(135deg, #faf9ff 0%, #eef2ff 100%); }
-    :host([alt]) { background: linear-gradient(135deg, #f8faff 0%, #eff6ff 100%); }
+    :host { background: var(--uwc-surface); }
+    :host([alt]) { background: var(--uwc-surface-raised); }
 
     .feat {
       padding: 5.5rem 0;
-      border-top: 1px solid var(--uwc-surface-border, #e5e7eb);
+      border-top: 1px solid var(--uwc-border);
     }
 
     .feat-img-wrap {
       border-radius: 16px;
       overflow: hidden;
-      box-shadow:
-        0 4px 6px rgba(0,0,0,.06),
-        0 20px 40px rgba(0,0,0,.10);
-      border: 1px solid var(--uwc-surface-border, #e5e7eb);
+      box-shadow: var(--uwc-shadow-lg);
+      border: 1px solid var(--uwc-border);
     }
 
     .feat-shot { width: 100%; height: auto; display: block; }
@@ -41,14 +39,15 @@ export class WebsiteFeatureSection extends LitElement {
       font-size: clamp(1.625rem, 3vw, 2.125rem);
       font-weight: 800;
       letter-spacing: -0.025em;
-      color: var(--uwc-text-color, #111827);
+      font-family: var(--uwc-font-display);
+      color: var(--uwc-text);
       margin-bottom: 0.875rem;
     }
 
     .feat-desc {
       font-size: 1rem;
       line-height: 1.7;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
       margin-bottom: 1.75rem;
     }
 
@@ -77,13 +76,13 @@ export class WebsiteFeatureSection extends LitElement {
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
+      color: var(--uwc-on-primary);
       font-size: 0.55rem;
       font-weight: 900;
     }
 
-    .feat-item-bold  { font-weight: 600; color: var(--uwc-text-color, #111827); }
-    .feat-item-muted { color: var(--uwc-text-color-secondary, #6b7280); }
+    .feat-item-bold  { font-weight: 600; color: var(--uwc-text); }
+    .feat-item-muted { color: var(--uwc-text-secondary); }
 
     /* Column order — flipped via [flip] attribute */
     .feat-img-col  { order: 1; }
@@ -121,7 +120,7 @@ export class WebsiteFeatureSection extends LitElement {
                   const { title, desc } = splitFeature(f);
                   return html`
                     <li>
-                      <span class="feat-check" style="background:${app.accent}">
+                      <span class="feat-check" style="background:${app.accentSolid}">
                         <uwc-icon name="check" color="currentColor" size="14px"></uwc-icon>
                       </span>
                       <span style="text-align:left;">

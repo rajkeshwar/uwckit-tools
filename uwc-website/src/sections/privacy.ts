@@ -9,8 +9,8 @@ export class WebsitePrivacy extends LitElement {
 
     .privacy {
       padding: 6rem 0;
-      background: linear-gradient(135deg, #faf9ff 0%, #eef2ff 100%);
-      border-top: 1px solid #e0e7ff;
+      background: var(--uwc-surface);
+      border-top: 1px solid var(--uwc-border);
       text-align: center;
     }
 
@@ -18,7 +18,8 @@ export class WebsitePrivacy extends LitElement {
       font-size: clamp(1.875rem, 4vw, 2.75rem);
       font-weight: 800;
       letter-spacing: -0.03em;
-      color: var(--uwc-text-color, #111827);
+      font-family: var(--uwc-font-display);
+      color: var(--uwc-text);
       margin-bottom: 1rem;
     }
 
@@ -27,7 +28,7 @@ export class WebsitePrivacy extends LitElement {
       margin: 0 auto 3.5rem;
       font-size: 1.0625rem;
       line-height: 1.7;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
     }
 
     .pillar {
@@ -36,17 +37,17 @@ export class WebsitePrivacy extends LitElement {
       align-items: center;
       gap: 0.625rem;
       padding: 1.75rem 1.25rem;
-      background: var(--uwc-surface-ground, #f9fafb);
-      border: 1px solid var(--uwc-surface-border, #e5e7eb);
+      background: var(--uwc-surface-raised);
+      border: 1px solid var(--uwc-border);
       border-radius: 16px;
     }
 
-    .pillar-icon  { display:inline-flex; justify-content:center; font-size: 2rem; line-height: 1; }
+    .pillar-icon  { color: var(--uwc-color-primary); display:inline-flex; justify-content:center; font-size: 2rem; line-height: 1; }
 
     .pillar-label {
       font-size: 0.9375rem;
       font-weight: 700;
-      color: var(--uwc-text-color, #111827);
+      color: var(--uwc-text);
     }
   `;
 

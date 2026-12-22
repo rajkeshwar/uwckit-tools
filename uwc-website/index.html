@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-uwc-theme="default">
+<html lang="en" data-uwc-theme="lumen">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,7 +10,8 @@
     <meta name="keywords" content="free online tools, resume builder, pdf editor, merge pdf, compress pdf, passport photo maker, background remover, code playground, book creator, privacy first, no signup, uwckit" />
     <meta name="author" content="UWCkit" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="theme-color" content="#6366f1" />
+    <meta name="theme-color" content="#5457d6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1020" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://uwckit.com/" />
 
     <!-- Open Graph -->
@@ -53,6 +54,7 @@
     }
     </script>
 
+    <script>try{var q=localStorage.getItem("uwckit-scheme");if(q)document.documentElement.dataset.uwcColorScheme=q}catch(e){}</script>
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/logo.svg" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -73,8 +75,8 @@
         padding: 0;
         min-height: 100vh;
         font-family: var(--uwc-font-family, system-ui, -apple-system, sans-serif);
-        background: var(--uwc-surface-0, #fff);
-        color: var(--uwc-text-color, #111827);
+        background: var(--uwc-surface-raised, #f5f6fb);
+        color: var(--uwc-text, #151829);
         -webkit-font-smoothing: antialiased;
       }
     </style>

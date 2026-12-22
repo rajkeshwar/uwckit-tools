@@ -9,8 +9,8 @@ export class WebsiteTrustBar extends LitElement {
 
     .trust-bar {
       padding: 1.125rem 0;
-      background: linear-gradient(135deg, #faf9ff 0%, #eef2ff 100%);
-      border-bottom: 1px solid #e0e7ff;
+      background: var(--uwc-surface);
+      border-bottom: 1px solid var(--uwc-border);
     }
 
     .trust-item {
@@ -19,15 +19,15 @@ export class WebsiteTrustBar extends LitElement {
       gap: 0.4rem;
       font-size: 0.8125rem;
       font-weight: 600;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
       white-space: nowrap;
     }
 
     .trust-check {
       width: 16px; height: 16px;
       border-radius: 50%;
-      background: var(--uwc-primary-color, #6366f1);
-      color: #fff;
+      background: var(--uwc-color-primary);
+      color: var(--uwc-on-primary);
       display: inline-flex;
       align-items: center;
       justify-content: center;

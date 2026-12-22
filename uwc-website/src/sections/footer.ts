@@ -9,23 +9,24 @@ export class WebsiteFooter extends LitElement {
     a { text-decoration: none; }
 
     footer {
-      background: var(--uwc-surface-0, #fff);
-      border-top: 1px solid var(--uwc-surface-border, #e5e7eb);
+      background: var(--uwc-surface-sunken);
+      border-top: 1px solid var(--uwc-border);
       padding: 4rem 0 2rem;
     }
 
     .brand-name {
       font-size: 1.25rem;
-      font-weight: 900;
+      font-weight: 800;
       letter-spacing: -0.025em;
-      color: var(--uwc-text-color, #111827);
+      font-family: var(--uwc-font-display);
+      color: var(--uwc-text);
       margin-bottom: 0.5rem;
     }
 
     .brand-desc {
       font-size: 0.9rem;
       line-height: 1.65;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
     }
 
     .ft-col-title {
@@ -33,7 +34,7 @@ export class WebsiteFooter extends LitElement {
       font-weight: 700;
       letter-spacing: 0.07em;
       text-transform: uppercase;
-      color: var(--uwc-text-color, #111827);
+      color: var(--uwc-text);
       margin: 0 0 1rem;
     }
 
@@ -45,22 +46,22 @@ export class WebsiteFooter extends LitElement {
 
     .ft-links a {
       font-size: 0.9375rem;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
     }
 
-    .ft-links a:hover { color: var(--uwc-primary-color, #6366f1); }
+    .ft-links a:hover { color: var(--uwc-color-primary); }
 
     .ft-bottom {
       margin-top: 3rem;
       padding-top: 1.5rem;
-      border-top: 1px solid var(--uwc-surface-border, #e5e7eb);
+      border-top: 1px solid var(--uwc-border);
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 0.5rem;
       font-size: 0.8125rem;
-      color: var(--uwc-text-color-secondary, #9ca3af);
+      color: var(--uwc-text-secondary);
     }
   `;
 
@@ -71,7 +72,7 @@ export class WebsiteFooter extends LitElement {
           <uwc-grid cols="1 sm:2 lg:5" gap="xl">
             <uwc-stack gap="sm">
               <div class="brand-name">
-                UWC<span style="color:var(--uwc-primary-color,#6366f1)">kit</span>
+                UWC<span style="color:var(--uwc-color-primary)">kit</span>
               </div>
               <p class="brand-desc">
                 Free, privacy-first browser tools for everyone.<br />

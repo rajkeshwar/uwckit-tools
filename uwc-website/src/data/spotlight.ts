@@ -4,8 +4,8 @@ export const FEATURES = [
     desc: 'Built on Lit and Custom Elements — works in any framework or no framework at all.',
   },
   {
-    title: 'Three Beautiful Themes',
-    desc: 'Switch between Default, Material, and Fluent with a single HTML attribute.',
+    title: 'Five Built-in Themes',
+    desc: 'Lumen, Classic, Material, Fluent and Material 3 — switch with a single HTML attribute.',
   },
   {
     title: 'Keyboard & ARIA Ready',
@@ -27,7 +27,7 @@ export const FEATURES = [
 
 export const STATS = [
   { number: '50+', label: 'Components' },
-  { number: '3',   label: 'Built-in Themes' },
+  { number: '5',   label: 'Built-in Themes' },
   { number: '0',   label: 'Framework Lock-in' },
   { number: 'AA',  label: 'WCAG Accessible' },
 ] as const;

@@ -12,30 +12,33 @@ export class WebsiteHero extends LitElement {
 
     .hero {
       padding: 5.5rem 0 4.5rem;
-      background: var(--uwc-surface-0, #fff);
-      border-bottom: 1px solid var(--uwc-surface-border, #e5e7eb);
+      background:
+        radial-gradient(ellipse 55% 60% at 85% 0%, color-mix(in oklab, var(--uwc-color-primary) 16%, transparent), transparent 70%),
+        var(--uwc-surface-raised);
+      border-bottom: 1px solid var(--uwc-border);
     }
 
     .hero-tag { margin-bottom: 1.625rem; }
 
     .hero-h1 {
       font-size: clamp(2.5rem, 5.5vw, 3.875rem);
-      font-weight: 900;
-      letter-spacing: -0.04em;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-family: var(--uwc-font-display);
       line-height: 1.06;
-      color: var(--uwc-text-color, #111827);
+      color: var(--uwc-text);
       margin-bottom: 1.375rem;
     }
 
     .hero-h1 em {
       font-style: normal;
-      color: var(--uwc-primary-color, #6366f1);
+      color: var(--uwc-color-primary);
     }
 
     .hero-lead {
       font-size: 1.125rem;
       line-height: 1.7;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
       margin-bottom: 2.25rem;
       max-width: 46ch;
     }
@@ -72,10 +75,11 @@ export class WebsiteHero extends LitElement {
       flex-shrink: 0;
     }
 
+    .mini-label, .mini-sub { text-align: left; }
     .mini-label {
       font-size: 0.875rem;
       font-weight: 700;
-      color: var(--uwc-text-color, #111827);
+      color: var(--uwc-text);
       line-height: 1.2;
     }
 
@@ -84,7 +88,7 @@ export class WebsiteHero extends LitElement {
 
     .mini-sub {
       font-size: 0.75rem;
-      color: var(--uwc-text-color-secondary, #9ca3af);
+      color: var(--uwc-text-secondary);
       margin-top: 0.15rem;
       line-height: 1.4;
     }
@@ -93,14 +97,15 @@ export class WebsiteHero extends LitElement {
     .mini-card-featured {
       grid-column: 1 / -1;
       cursor: pointer;
-      border: 1.5px solid #6366f1 !important;
-      background: linear-gradient(125deg, #f5f3ff 0%, #eef2ff 100%) !important;
+      --uwc-card-bg: color-mix(in oklab, var(--uwc-color-primary) var(--uwc-tint-soft), var(--uwc-surface));
+      --uwc-card-shadow: none;
+      border: 1.5px solid var(--uwc-color-primary) !important;
       transition: transform 0.18s, box-shadow 0.18s;
     }
 
     .mini-card-featured:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 28px rgba(99,102,241,0.2) !important;
+      --uwc-card-shadow: var(--uwc-shadow-lg);
     }
 
     .comp-badge {
@@ -113,16 +118,16 @@ export class WebsiteHero extends LitElement {
       text-transform: uppercase;
       padding: 0.2rem 0.65rem;
       border-radius: 999px;
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      color: #4f46e5;
+      background: color-mix(in oklab, var(--uwc-color-primary) var(--uwc-tint-soft), var(--uwc-surface));
+      border: 1px solid color-mix(in oklab, var(--uwc-color-primary) 35%, var(--uwc-surface));
+      color: var(--uwc-color-primary);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .comp-arrow {
       font-size: 1rem;
-      color: #6366f1;
+      color: var(--uwc-color-primary);
       margin-left: auto;
       flex-shrink: 0;
     }
@@ -144,7 +149,7 @@ export class WebsiteHero extends LitElement {
 
               <p class="hero-lead">
                 Five powerful browser apps built on our open-source
-                <strong style="color:var(--uwc-primary-color,#6366f1)">UWC Components</strong>
+                <strong style="color:var(--uwc-color-primary)">UWC Components</strong>
                 design system — all running locally. Your files never leave your device.
               </p>
 
@@ -165,7 +170,7 @@ export class WebsiteHero extends LitElement {
                 @click=${() => window.open('https://components.uwckit.com/', '_blank', 'noopener,noreferrer')}>
                 <div style="display:flex;align-items:center;gap:0.875rem">
                   <div class="mini-icon"
-                       style="background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;font-size:1.375rem">
+                       style="background:var(--uwc-color-primary);color:var(--uwc-on-primary);font-size:1.375rem">
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
                       <line x1="12" y1="22" x2="12" y2="15.5"></line>
@@ -173,9 +178,9 @@ export class WebsiteHero extends LitElement {
                     </svg>
                   </div>
                   <div style="flex:1;min-width:0">
-                    <div class="mini-label" style="font-size:0.9375rem;color:#3730a3"><a class="mini-link" href="https://components.uwckit.com/" target="_blank" rel="noopener noreferrer" @click=${(e: Event) => e.stopPropagation()}>UWC Components</a></div>
-                    <div class="mini-sub" style="color:#6366f1">
-                      The design system powering all 5 apps · 50+ components · 3 themes
+                    <div class="mini-label" style="font-size:0.9375rem;color:var(--uwc-text)"><a class="mini-link" href="https://components.uwckit.com/" target="_blank" rel="noopener noreferrer" @click=${(e: Event) => e.stopPropagation()}>UWC Components</a></div>
+                    <div class="mini-sub" style="color:var(--uwc-color-primary)">
+                      The design system powering all 5 apps · 50+ components · 5 themes
                     </div>
                   </div>
                   <span class="comp-badge"><uwc-icon name="star-fill" size="0.7rem" aria-hidden="true"></uwc-icon> Core</span>
