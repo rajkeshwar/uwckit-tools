@@ -7,6 +7,7 @@ import type {
   SignatureAnnotation, ShapeAnnotation, FreehandAnnotation, HighlightAnnotation,
 } from '../../core/index.js';
 import '../../ui/index.js';
+import { statusLine, icon } from '../../ui/status.js';
 
 const RENDER_SCALE = 1.5;
 
@@ -745,7 +746,7 @@ export class UwcPluginSign extends LitElement {
           @files-selected="${(e: CustomEvent) => this._loadFile(e.detail as File[])}">
         </ps-file-drop>
       </div>
-      ${this._status ? html`<div class="file-info">${this._status}</div>` : ''}
+      ${this._status ? html`<div class="file-info">${statusLine(this._status)}</div>` : ''}
 
       ${this._pdfJsDoc ? html`
       <div class="editor">
@@ -835,7 +836,7 @@ export class UwcPluginSign extends LitElement {
         <!-- Signature hint bar -->
         ${this._pendingSig ? html`
         <div class="hint-bar">
-          ✍ Click anywhere on the PDF to place the signature.
+          ${icon('vector-pen')} Click anywhere on the PDF to place the signature.
           <uwc-button size="xs" variant="secondary"
             @click="${()=>{this._pendingSig=null;this._setTool('select');}}">Cancel</uwc-button>
         </div>` : ''}
@@ -843,10 +844,10 @@ export class UwcPluginSign extends LitElement {
         <!-- Page nav -->
         <div class="page-nav">
           <uwc-button size="small" variant="secondary" ?disabled="${this._currentPage<=1}"
-            @click="${async()=>{this._currentPage--;await this.updateComplete;await this._renderPage(this._currentPage);}}">← Prev</uwc-button>
+            @click="${async()=>{this._currentPage--;await this.updateComplete;await this._renderPage(this._currentPage);}}" icon="arrow-left" label="Prev"></uwc-button>
           <span>Page ${this._currentPage} of ${this._totalPages}</span>
           <uwc-button size="small" variant="secondary" ?disabled="${this._currentPage>=this._totalPages}"
-            @click="${async()=>{this._currentPage++;await this.updateComplete;await this._renderPage(this._currentPage);}}">Next →</uwc-button>
+            @click="${async()=>{this._currentPage++;await this.updateComplete;await this._renderPage(this._currentPage);}}" icon="arrow-right" icon-pos="right" label="Next"></uwc-button>
         </div>
 
         <!-- Canvas viewport -->
@@ -862,7 +863,7 @@ export class UwcPluginSign extends LitElement {
                   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();this._commitText();}
                 }}"></textarea>
               <div class="text-hint">
-                <span>Ctrl+Enter ✓  ·  Esc ✕</span>
+                <span>Ctrl+Enter to confirm · Esc to cancel</span>
                 <span>
                   <uwc-button size="small" icon="check2" label="Done" @click="${this._commitText}"></uwc-button>
                   <uwc-button size="small" variant="secondary" outline iconOnly icon="x-lg" ariaLabel="Cancel"

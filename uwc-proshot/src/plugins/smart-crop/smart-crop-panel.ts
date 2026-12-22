@@ -104,12 +104,12 @@ export class PsSmartCropPanel extends LitElement {
           <div class="section">
             <div class="section-title">Upload or Use Current</div>
             <ps-drop-zone
-              icon="⊡" label="Drop photo here"
+              label="Drop photo here"
               hint='Or use "Send to Smart Crop" from BG Studio'
               @ps-file-selected=${this._onFile}
               @ps-file-removed=${this._onFileRemoved}
             ></ps-drop-zone>
-            ${this._faceDetected ? html`<div class="face-badge">✓ Face detected — ready to align</div>` : ''}
+            ${this._faceDetected ? html`<div class="face-badge"><uwc-icon name="check-circle-fill"></uwc-icon> Face detected — ready to align</div>` : ''}
           </div>
 
           <div class="section">
@@ -143,7 +143,7 @@ export class PsSmartCropPanel extends LitElement {
           </div>
 
           <div class="section">
-            <uwc-button fluid variant="primary" ?disabled=${!this._hasSource} @click=${() =>this._performCrop()}> ⊡ Auto-Align & Crop</uwc-button>
+            <uwc-button fluid variant="primary" icon="crop" ?disabled=${!this._hasSource} @click=${() =>this._performCrop()}>Auto-Align & Crop</uwc-button>
           </div>
 
           <div class="section">
@@ -162,7 +162,7 @@ export class PsSmartCropPanel extends LitElement {
           </div>
           <div class="canvas-body">
             <div class="placeholder" id="placeholder" ?hidden=${this._hasResult}>
-              <div class="big">⊡</div>
+              <uwc-icon class="big" name="crop" size="3rem"></uwc-icon>
               <p>Upload a photo and hit Auto-Align.<br>Faces are automatically detected and centered.</p>
             </div>
             <div class="img-frame" id="result" ?hidden=${!this._hasResult}>

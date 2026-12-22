@@ -4,6 +4,7 @@ import { BASE_STYLES } from '../../ui/tokens/design-tokens.js';
 import { pdfEngine, PDFEngine, PluginRegistry } from '../../core/index.js';
 import type { IPlugin, PluginMeta } from '../../core/index.js';
 import '../../ui/index.js';
+import { icon } from '../../ui/status.js';
 
 const META: PluginMeta = {
   id: 'compress', name: 'Compress PDF', icon: 'file-zip', tag: 'uwc-plugin-compress',
@@ -69,7 +70,7 @@ export class UwcPluginCompress extends LitElement {
 
       ${this._result ? html`
         <div class="result">
-          <div style="font-weight:var(--ps-weight-semibold);color:var(--uwc-color-success)">✅ Compressed — saved ${saving}%</div>
+          <div style="font-weight:var(--ps-weight-semibold);color:var(--uwc-color-success)">${icon('check-circle-fill','success')} Compressed — saved ${saving}%</div>
           <div class="stat-row">
             <div class="stat"><div class="stat-val">${(this._result.originalSize/1024).toFixed(0)} KB</div><div class="stat-lbl">Original</div></div>
             <div class="stat"><div class="stat-val">${(this._result.compressedSize/1024).toFixed(0)} KB</div><div class="stat-lbl">Compressed</div></div>

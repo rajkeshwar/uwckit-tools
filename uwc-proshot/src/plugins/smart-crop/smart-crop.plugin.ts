@@ -4,7 +4,7 @@ import './smart-crop-panel.js';
 export class SmartCropPlugin implements IPlugin {
   readonly id    = 'smart-crop';
   readonly label = 'Smart Crop';
-  readonly icon  = '⊡';
+  readonly icon  = 'crop';
 
   register(_engine: IEngine): void {}
 

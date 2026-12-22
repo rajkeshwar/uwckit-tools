@@ -4,6 +4,7 @@ import { BASE_STYLES } from '../../ui/tokens/design-tokens.js';
 import { pdfEngine, PDFEngine, PluginRegistry } from '../../core/index.js';
 import type { IPlugin, PluginMeta } from '../../core/index.js';
 import '../../ui/index.js';
+import { icon } from '../../ui/status.js';
 
 const META: PluginMeta = {
   id: 'images-to-pdf', name: 'Images → PDF', icon: 'images', tag: 'uwc-plugin-images',
@@ -44,7 +45,7 @@ export class UwcPluginImages extends LitElement {
       ${this._busy ? html`<ps-progress .value="${this._progress}" .max="${this._files.length}" label="Embedding images…" status="${this._status}"></ps-progress>` : ''}
 
       ${this._result ? html`
-        <div class="result">✅ PDF created · ${this._files.length} page(s) · ${(this._result.size/1024).toFixed(1)} KB</div>` : ''}
+        <div class="result">${icon('check-circle-fill','success')} PDF created · ${this._files.length} page(s) · ${(this._result.size/1024).toFixed(1)} KB</div>` : ''}
 
       <div class="actions">
         <uwc-button variant="primary" ?disabled="${this._files.length < 1 || this._busy}" ?loading="${this._busy}" @click="${this._convert}" icon="images">

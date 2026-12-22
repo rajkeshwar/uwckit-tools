@@ -4,7 +4,7 @@ import './passport-print-panel.js';
 export class PassportPrintPlugin implements IPlugin {
   readonly id    = 'passport-print';
   readonly label = 'Passport Print';
-  readonly icon  = '⊞';
+  readonly icon  = 'person-vcard';
 
   register(_engine: IEngine): void {}
 

@@ -4,7 +4,7 @@ import './enhance-panel.js';
 export class EnhancePlugin implements IPlugin {
   readonly id    = 'enhance';
   readonly label = 'Enhance';
-  readonly icon  = '◈';
+  readonly icon  = 'sliders';
 
   register(_engine: IEngine): void {}
 

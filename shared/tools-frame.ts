@@ -36,12 +36,16 @@ export class ToolsFrame extends LitElement {
     nav: { attribute: false },
     active: { type: String },
     dark: { state: true },
+    narrow: { state: true },
   };
 
   module = '';
   nav: FrameNavItem[] = [];
   active = '';
   dark = true;
+  narrow = false;
+  private mq = matchMedia('(max-width: 768px)');
+  private onMq = (): void => { this.narrow = this.mq.matches; };
 
   static styles = css`
     :host { display: block; height: 100dvh; background: var(--uwc-surface-sunken); color: var(--uwc-text); font-family: var(--uwc-font-family); }
@@ -74,6 +78,15 @@ export class ToolsFrame extends LitElement {
     try { saved = localStorage.getItem(SCHEME_KEY); } catch { /* noop */ }
     const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     this.applyScheme(dark, false);
+    this.narrow = this.mq.matches;
+    this.mq.addEventListener('change', this.onMq);
+  }
+
+  disconnectedCallback(): void { this.mq.removeEventListener('change', this.onMq); super.disconnectedCallback(); }
+
+  /** Opens the page's static About dialog (`#about-dialog`, generated into index.html by scripts/seo.mjs). */
+  private openAbout(): void {
+    (document.getElementById('about-dialog') as (HTMLElement & { show?: () => void }) | null)?.show?.();
   }
 
   /** Public: set the colour scheme (also used by tools that restore their own preference). */
@@ -130,7 +143,11 @@ export class ToolsFrame extends LitElement {
               <slot name="header-start"></slot>
             </span>
             <span slot="center" class="grp"><slot name="header-center"></slot></span>
-            <span slot="end" class="grp"><slot name="header-end"></slot></span>
+            <span slot="end" class="grp">
+              <slot name="header-end"></slot>
+              <uwc-button variant="secondary" outline size="small" icon="info-circle" label=${this.narrow ? '' : 'About'}
+                ?iconOnly=${this.narrow} aria-label=${`About ${mod?.name ?? 'this tool'}`} @uwc-click=${() => this.openAbout()}></uwc-button>
+            </span>
           </uwc-toolbar>
 
           <div class="content"><slot></slot></div>

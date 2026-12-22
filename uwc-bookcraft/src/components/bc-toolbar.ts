@@ -7,7 +7,6 @@
 import { LitElement, nothing, type TemplateResult } from 'lit';
 import { controller } from '../core/controller.js';
 import { DOC_MODE_OPTIONS, THEME_LABELS, type BookTheme, type DocMode, type MenuItem } from '../core/types.js';
-import './bc-page-settings.js';
 
 interface UwcMenu extends HTMLElement { items: MenuItem[]; }
 interface UwcSelect extends HTMLElement { options: unknown[]; value: unknown; }
@@ -147,16 +146,6 @@ export class BcToolbar extends LitElement {
     const c = controller;
     const q = <T extends HTMLElement>(id: string): T | null => document.getElementById(id) as T | null;
 
-    const theme = q<HTMLElement & { options: unknown[]; value: unknown }>('theme-select');
-    if (theme) {
-      theme.options = (Object.keys(THEME_LABELS) as BookTheme[]).map((k) => ({ label: THEME_LABELS[k], value: k }));
-      theme.value = c.theme;
-      theme.addEventListener('uwc-change', (e) => {
-        const v = (e as CustomEvent<{ value: BookTheme }>).detail.value;
-        if (v && v !== c.theme) c.setTheme(v);
-      });
-    }
-
     const prev = q<UwcSelect>('preview-mode');
     if (prev) {
       prev.options = [{ label: 'Book', value: 'book' }, { label: 'Plain', value: 'plain' }];
@@ -169,7 +158,7 @@ export class BcToolbar extends LitElement {
 
     const pane = q<UwcSelect>('mobile-pane');
     if (pane) {
-      pane.options = [{ label: 'Editor', value: 'editor', icon: 'pencil' }, { label: 'Preview', value: 'preview', icon: 'eye' }];
+      pane.options = [{ label: 'Editor', value: 'editor', icon: 'pencil' }, { label: 'Preview', value: 'preview', icon: 'eye' }, { label: 'Settings', value: 'settings', icon: 'sliders' }];
       pane.value = 'editor';
       pane.addEventListener('uwc-change', (e) => {
         const v = (e as CustomEvent<{ value: 'editor' | 'preview' }>).detail.value;

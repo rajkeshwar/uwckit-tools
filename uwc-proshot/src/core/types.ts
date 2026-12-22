@@ -69,6 +69,8 @@ export interface SwatchDef {
 export interface PillDef {
   id: string;
   label: string;
+  /** Optional Bootstrap icon name shown before the label. */
+  icon?: string;
 }
 
 export interface BgGradientDef {

@@ -25,7 +25,7 @@ const PRESET_PILLS: PillDef[] = [
   { id: 'warm',    label: 'Warm'    },
   { id: 'cool',    label: 'Cool'    },
   { id: 'bw',      label: 'B&W'     },
-  { id: 'reset',   label: '↺ Reset' },
+  { id: 'reset',   label: 'Reset', icon: 'arrow-counterclockwise' },
 ];
 
 @customElement('ps-enhance-panel')
@@ -93,7 +93,7 @@ export class PsEnhancePanel extends LitElement {
         <ps-collapsible-sidebar>
           <div class="section">
             <div class="section-title">Upload or Use Current</div>
-            <ps-drop-zone icon="◈" label="Drop photo here"
+            <ps-drop-zone label="Drop photo here"
               hint='Or use "Send to Enhance" from BG Studio'
               @ps-file-selected=${this._onFile}
               @ps-file-removed=${this._onFileRemoved}
@@ -138,12 +138,12 @@ export class PsEnhancePanel extends LitElement {
 
         <div class="canvas-area">
           <div class="canvas-toolbar">
-            <span class="chip chip-cyan">◈ Enhance &amp; Polish</span>
+            <span class="chip chip-cyan"><uwc-icon name="sliders"></uwc-icon> Enhance &amp; Polish</span>
             <span class="chip chip-amber">All processing done locally</span>
           </div>
           <div class="canvas-body">
             <div class="placeholder" ?hidden=${this._hasResult}>
-              <div class="big">◈</div>
+              <uwc-icon class="big" name="sliders" size="3rem"></uwc-icon>
               <p>Upload a photo to enhance tone, color, sharpness, and skin smoothing.</p>
             </div>
             <div class="img-frame" ?hidden=${!this._hasResult}>

@@ -8,7 +8,7 @@ import './bg-studio-panel.js';
 export class BgStudioPlugin implements IPlugin {
   readonly id    = 'bg-studio';
   readonly label = 'BG Studio';
-  readonly icon  = '✦';
+  readonly icon  = 'magic';
 
   register(_engine: IEngine): void {
     // Panel auto-registers via @customElement decorator on import

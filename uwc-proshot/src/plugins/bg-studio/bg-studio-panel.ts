@@ -144,8 +144,7 @@ export class PsBgStudioPanel extends LitElement {
           <div class="section">
             <div class="section-title">Upload Photo</div>
             <ps-drop-zone
-              icon="📷"
-              label="Drop headshot here"
+                            label="Drop headshot here"
               hint="JPG · PNG · WEBP · up to 10MB"
               @ps-file-selected=${this._onFileSelected}
               @ps-file-removed=${this._onFileRemoved}
@@ -212,15 +211,15 @@ export class PsBgStudioPanel extends LitElement {
         <!-- ── Canvas Area ── -->
         <div class="canvas-area">
           <div class="canvas-toolbar">
-            <span class="chip chip-cyan">✦ AI · U2-Net Model · Runs Locally</span>
-            <span class="chip chip-amber">🔒 Private — No Server Upload</span>
+            <span class="chip chip-cyan"><uwc-icon name="stars"></uwc-icon> AI · U2-Net Model · Runs Locally</span>
+            <span class="chip chip-amber"><uwc-icon name="shield-lock-fill"></uwc-icon> Private — No Server Upload</span>
             <span class="spacer"></span>
             <span class="dim-label">${this._dimLabel}</span>
           </div>
           <div class="canvas-body" id="canvas-body">
             <!-- Placeholder: visible until a result is rendered into the canvas-body -->
             <div class="placeholder" ?hidden=${this._hasSource}>
-              <div class="big">✦</div>
+              <uwc-icon class="big" name="stars" size="3rem"></uwc-icon>
               <p>Upload a headshot to get started.<br>The AI model runs entirely in your browser.</p>
             </div>
           </div>
@@ -296,7 +295,7 @@ export class PsBgStudioPanel extends LitElement {
     divider.className = 'ba-divider';
     const handle = document.createElement('div');
     handle.className = 'ba-handle';
-    handle.textContent = '⇔';
+    handle.innerHTML = '<uwc-icon name="arrow-left-right" size="16px"></uwc-icon>';
     divider.appendChild(handle);
     baWrap.appendChild(divider);
 
@@ -381,7 +380,7 @@ export class PsBgStudioPanel extends LitElement {
       this._resultBmp = await createImageBitmap(resultBlob);
       engine.state.studioResultBmp = this._resultBmp;
       this._progress = 100;
-      this._progMsg  = '✓ Done!';
+      this._progMsg  = 'Done!';
 
       this._showResult();
       this._hasResult = true;
@@ -390,7 +389,7 @@ export class PsBgStudioPanel extends LitElement {
       engine.notify('Background removed successfully!', 'success');
 
     } catch (err: any) {
-      this._progMsg = '⚠ ' + err.message;
+      this._progMsg = 'Error: ' + err.message;
       engine.hideLoader();
       engine.state.setStatus('Error', false);
       engine.notify(err.message, 'error');

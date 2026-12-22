@@ -306,7 +306,7 @@ class AppController {
         const blob = buildDocxBlob(page.innerHTML);
         dlBlob(blob, `${title}.doc`);
         this.hideToast();
-        this.setStatus('✓ DOCX exported');
+        this.setStatus('DOCX exported');
         this.showToast('DOCX saved', 'success');
       } catch (err) {
         this.hideToast();

@@ -181,7 +181,7 @@ export class BcDialogs extends LitElement {
     const rm = this.$('hdr-remove-btn'); if (rm) rm.style.display = '';
     controller.closeModal('header-modal');
     controller.showToast('Header applied to all pages (except cover)', 'success');
-    controller.setStatus('✓ Header applied');
+    controller.setStatus('Header applied');
   }
 
   private removeHeaderImage(): void {
@@ -230,7 +230,7 @@ export class BcDialogs extends LitElement {
     const rm = this.$('wm-remove-btn'); if (rm) rm.style.display = '';
     controller.closeModal('watermark-modal');
     controller.showToast('Watermark applied to all pages (except cover)', 'success');
-    controller.setStatus('✓ Watermark applied');
+    controller.setStatus('Watermark applied');
   }
 
   private removeWatermark(): void {
@@ -255,12 +255,12 @@ export class BcDialogs extends LitElement {
         </ul>
         <div slot="footer" class="print-tip-actions">
           <uwc-button variant="secondary" @click=${() => c.closeModal('printTipOverlay')}>Cancel</uwc-button>
-          <uwc-button variant="primary" @click=${() => { c.closeModal('printTipOverlay'); c.doPrint(); }}>Open Print Dialog →</uwc-button>
+          <uwc-button variant="primary" icon="printer" @click=${() => { c.closeModal('printTipOverlay'); c.doPrint(); }}>Open Print Dialog</uwc-button>
         </div>
       </uwc-dialog>
 
       <!-- AI GUIDE DIALOG -->
-      <uwc-dialog id="ai-guide-modal" header="Generate with AI — Book, Question or Notes" width="700px">
+      <uwc-dialog id="ai-guide-modal" header="Generate with AI — Book, Question or Notes" width="min(1040px, 96vw)">
         <uwc-stack gap="md">
           <div class="ai-hero">
             <div class="ai-hero-glow"></div>
@@ -295,7 +295,8 @@ export class BcDialogs extends LitElement {
           <uwc-box pad="md">
             <p class="ai-tags-title">Tags by format</p>
             <uwc-grid cols="1 sm:2 md:3" gap="md">
-              <uwc-card title="📖 Book" style="--uwc-card-title-color:var(--amber)">
+              <uwc-card title="Book" outline>
+                <uwc-icon slot="eyebrow" name="book" tile="warning" size="1.1rem"></uwc-icon>
                 <uwc-stack gap="sm">
                   ${this.tagRow(':::cover ... :::', 'warning', 'Cover page')}
                   ${this.tagRow(':::toc:::', 'warning', 'Table of contents')}
@@ -303,7 +304,8 @@ export class BcDialogs extends LitElement {
                   ${this.tagRow(':::pagebreak:::', 'warning', 'New page')}
                 </uwc-stack>
               </uwc-card>
-              <uwc-card title="📝 Question" style="--uwc-card-title-color:var(--blue)">
+              <uwc-card title="Question" outline>
+                <uwc-icon slot="eyebrow" name="patch-question" tile="info" size="1.1rem"></uwc-icon>
                 <uwc-stack gap="sm">
                   ${this.tagRow(':::paper ... :::', 'info', 'Exam header (school optional)')}
                   ${this.tagRow(':::section{...}:::', 'info', 'Section banner')}
@@ -317,7 +319,8 @@ export class BcDialogs extends LitElement {
                   ${this.tagRow(':::result:::', 'info', 'Marks / signature box')}
                 </uwc-stack>
               </uwc-card>
-              <uwc-card title="🗒️ Notes &amp; shared" style="--uwc-card-title-color:var(--green)">
+              <uwc-card title="Notes &amp; shared" outline>
+                <uwc-icon slot="eyebrow" name="journal-text" tile="success" size="1.1rem"></uwc-icon>
                 <uwc-stack gap="sm">
                   ${this.tagRow(':::info / :::tip ...', 'success', 'Callout boxes')}
                   ${this.tagRow(':::two-col ... :::', 'success', 'Two columns')}

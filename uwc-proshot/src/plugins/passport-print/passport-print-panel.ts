@@ -25,10 +25,10 @@ const PAPER_SIZES: Record<string, PaperSize> = {
 };
 
 const COUNTRY_PILLS: PillDef[] = [
-  { id: 'us',     label: '🇺🇸 US'      },
-  { id: 'eu',     label: '🇪🇺 EU / UK' },
-  { id: 'in',     label: '🇮🇳 India'   },
-  { id: 'cn',     label: '🇨🇳 China'   },
+  { id: 'us',     label: 'US'      },
+  { id: 'eu',     label: 'EU / UK' },
+  { id: 'in',     label: 'India'   },
+  { id: 'cn',     label: 'China'   },
   { id: 'custom', label: 'Custom'        },
 ];
 
@@ -131,7 +131,7 @@ export class PsPassportPrintPanel extends LitElement {
         <ps-collapsible-sidebar>
           <div class="section">
             <div class="section-title">Upload Photo</div>
-            <ps-drop-zone icon="⊞" label="Drop headshot here" hint="Use a photo with removed background for best results" @ps-file-selected=${this._onFile} @ps-file-removed=${this._onFileRemoved}></ps-drop-zone>
+            <ps-drop-zone label="Drop headshot here" hint="Use a photo with removed background for best results" @ps-file-selected=${this._onFile} @ps-file-removed=${this._onFileRemoved}></ps-drop-zone>
           </div>
 
           <div class="section">
@@ -196,7 +196,7 @@ export class PsPassportPrintPanel extends LitElement {
           </div>
           <div class="canvas-body">
             <div class="placeholder" id="p-placeholder" ?hidden=${this._hasResult}>
-              <div class="big">⊞</div>
+              <uwc-icon class="big" name="person-vcard" size="3rem"></uwc-icon>
               <p>Upload a headshot, choose your country's passport standard, then generate a print-ready sheet.</p>
             </div>
             <div class="passport-grid" id="p-result" ?hidden=${!this._hasResult}>

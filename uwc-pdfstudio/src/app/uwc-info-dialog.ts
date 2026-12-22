@@ -31,7 +31,7 @@ export class UwcInfoDialog extends LitElement {
   render() {
     return html`
       <div class="privacy-banner">
-        <span style="font-size:22px;flex-shrink:0">🔒</span>
+        <uwc-icon name="shield-lock-fill" size="22px" color="var(--uwc-color-success)"></uwc-icon>
         <p><strong>100% Private.</strong> Every feature — PDF processing and AI — runs entirely in your browser using WebAssembly and WebGPU. No files and no text are ever sent to any server. Your documents never leave your device.</p>
       </div>
 
@@ -59,9 +59,9 @@ export class UwcInfoDialog extends LitElement {
         </div>
       </div>
 
-      <h2 style="margin-top:var(--uwc-space-6)">✨ AI Tools (Local — no API key needed)</h2>
+      <h2 style="margin-top:var(--uwc-space-6)"><uwc-icon name="stars"></uwc-icon> AI Tools (Local — no API key needed)</h2>
       <div class="ai-note">
-        <span style="font-size:22px;flex-shrink:0">🤖</span>
+        <uwc-icon name="robot" size="22px" color="var(--ps-ai)"></uwc-icon>
         <p>AI features use <strong>WebLLM</strong> to run a real LLM (Llama 3.2, Phi-3.5) directly in your browser via WebGPU. The model is downloaded once (~380 MB for the 1B model) and cached permanently. Requires Chrome 113+ or Edge 113+.</p>
       </div>
       <div class="grid">

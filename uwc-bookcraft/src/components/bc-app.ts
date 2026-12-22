@@ -10,7 +10,7 @@ import '../../../shared/tools-frame.js';
 import type { FrameNavItem } from '../../../shared/tools-frame.js';
 import './bc-toolbar.js';
 import './bc-dialogs.js';
-import './bc-page-settings.js';
+import './bc-inspector.js';
 
 export class BcApp extends LitElement {
   createRenderRoot(): HTMLElement { return this; }
@@ -62,14 +62,6 @@ export class BcApp extends LitElement {
         <!-- Header -->
         <span slot="header-start" class="doc-title"><strong>Book studio</strong></span>
         <uwc-selectbutton slot="header-center" id="doc-mode-select" size="small" label="Document mode"></uwc-selectbutton>
-        <uwc-dropdown slot="header-end" id="theme-select" class="hide-sm" size="small" aria-label="Book theme"></uwc-dropdown>
-        <uwc-overlay slot="header-end" id="overlay-theme" class="hide-sm" placement="bottom-end">
-          <uwc-button slot="trigger" variant="secondary" outline size="small" icon="sliders" label="Page"></uwc-button>
-          <div slot="content" class="page-pop">
-            <span class="label">Page settings</span>
-            <bc-page-settings id="page-settings-ctrl"></bc-page-settings>
-          </div>
-        </uwc-overlay>
         <uwc-button slot="header-end" class="hide-sm" variant="secondary" text size="small" icon="stars" label="AI guide"
           @uwc-click=${() => c.openModal('ai-guide-modal')}></uwc-button>
         <uwc-splitbutton slot="header-end" id="btn-export" size="small" label="Export" icon="download"></uwc-splitbutton>
@@ -117,6 +109,13 @@ export class BcApp extends LitElement {
                 </span>
               </div>
               <div id="preview-scroll"></div>
+            </uwc-splitter-panel>
+
+            <uwc-splitter-panel id="inspector-panel" size="24" min-size="18">
+              <div class="panel-bar">
+                <span class="panel-label"><uwc-icon name="sliders" size="13px"></uwc-icon> Settings</span>
+              </div>
+              <bc-inspector id="inspector"></bc-inspector>
             </uwc-splitter-panel>
           </uwc-splitter>
         </div>

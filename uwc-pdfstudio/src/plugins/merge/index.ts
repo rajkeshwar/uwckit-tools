@@ -7,6 +7,7 @@ import { BASE_STYLES } from '../../ui/tokens/design-tokens.js';
 import { pdfEngine, PDFEngine, PluginRegistry } from '../../core/index.js';
 import type { IPlugin, PluginMeta } from '../../core/index.js';
 import '../../ui/index.js';
+import { icon } from '../../ui/status.js';
 
 const META: PluginMeta = {
   id: 'merge', name: 'Merge PDFs', icon: 'intersect', tag: 'uwc-plugin-merge',
@@ -50,7 +51,7 @@ export class UwcPluginMerge extends LitElement {
 
       ${this._result ? html`
         <div class="result">
-          <div class="result-title">✅ Merge complete</div>
+          <div class="result-title">${icon('check-circle-fill','success')} Merge complete</div>
           <div class="result-meta">${this._files.length} files · ${this._result.pageCount} pages · ${(this._result.blob.size/1024).toFixed(1)} KB</div>
         </div>` : ''}
 

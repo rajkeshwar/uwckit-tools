@@ -29,7 +29,7 @@ html = html.replaceAll(`__SITE_URL__/${tool.path}/`, `${origin}/`);
 html = html.replaceAll('__SITE_URL__/og/', `${origin}/og/`);
 html = html.replaceAll('__SITE_URL__/', parent);           // breadcrumb root → main landing page
 for (const t of TOOLS) html = html.replaceAll(`href="/${t.path}/"`, `href="${host(t)}/"`);
-html = html.replaceAll('<a href="/">UWC Kit Tools</a>', `<a href="${parent}">UWC Kit Tools</a>`);
+html = html.replaceAll('<uwc-link href="/" ', `<uwc-link href="${parent}" `);
 writeFileSync(file, html);
 
 const og = resolve(root, 'seo/og', `${tool.id}.png`);

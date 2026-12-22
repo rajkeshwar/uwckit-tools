@@ -24,12 +24,11 @@ bc-app,bc-toolbar,bc-dialogs{display:contents}
 .doc-title strong{font:700 .95rem var(--uwc-font-display)}
 .grp-inline{display:flex;align-items:center;gap:.15rem;flex-wrap:nowrap;white-space:nowrap}
 .fmt-sep{width:1px;height:1.2rem;background:var(--uwc-border);margin:0 .35rem}
-.page-pop{padding:.9rem;min-width:260px;display:grid;gap:.4rem}
 
 /* ═══════════════ WORKSPACE ═══════════════ */
-.settings-row{display:flex;align-items:center;gap:.5rem;padding:.3rem 0}
-.settings-row label{font-size:.75rem;color:var(--uwc-text-muted);min-width:76px}
-.settings-row uwc-dropdown{flex:1}
+#inspector-panel{display:flex;flex-direction:column;min-height:0;overflow:auto;background:var(--uwc-surface);border-left:1px solid var(--uwc-border)}
+bc-inspector{display:block;padding:.75rem}
+.insp-body{padding-top:.5rem}
 #workspace{flex:1;min-height:0;position:relative}
 #main{height:100%;--uwc-splitter-border:none;--uwc-splitter-radius:0}
 #editor-panel{display:flex;flex-direction:column;min-height:0;background:var(--uwc-surface)}
@@ -253,7 +252,8 @@ html[data-uwc-color-scheme="light"] .ai-hero{background:linear-gradient(135deg,#
   .doc-title strong{display:none}
   #main uwc-splitter-panel{display:none!important}
   bc-app.mv-editor #editor-panel,
-  bc-app.mv-preview #preview-panel{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0}
+  bc-app.mv-preview #preview-panel,
+  bc-app.mv-settings #inspector-panel{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0}
   #editor{font-size:.9rem;padding:.75rem}
   #preview-scroll{padding:.75rem .5rem 1.5rem}
   #statusbar #status-msg{display:none}
@@ -264,7 +264,7 @@ html[data-uwc-color-scheme="light"] .ai-hero{background:linear-gradient(135deg,#
   html,body{background:#fff}
   .fmt-bar,.panel-bar,.mobile-tabs,uwc-toast,[slot^="header"],[slot^="status"]{display:none!important}
   #workspace,#main,#preview-panel{position:static!important;display:block!important;height:auto!important;overflow:visible!important}
-  #editor-panel{display:none!important}
+  #editor-panel,#inspector-panel{display:none!important}
   #preview-panel{width:100%}
   #preview-scroll{background:#fff!important;padding:0;overflow:visible}
   .book-page{box-shadow:none;border-radius:0;margin:0;max-width:100%;break-after:page}

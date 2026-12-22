@@ -6,5 +6,6 @@ export { BASE_STYLES } from './tokens/design-tokens.js';
 export { PsFileDrop } from './ps-file-drop.js';
 export { PsProgress } from './ps-progress.js';
 export { toast } from './toast.js';
+export { statusLine, stripMarker, icon } from './status.js';
 import './ps-file-drop.js';
 import './ps-progress.js';

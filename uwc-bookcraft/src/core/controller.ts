@@ -227,8 +227,8 @@ class AppController {
   // ── Theme / preview / page settings ────────────────────────
   setTheme(t: BookTheme): void {
     this.theme = t;
-    const dd = document.getElementById('theme-select') as (HTMLElement & { value?: string }) | null;
-    if (dd && dd.value !== t) dd.value = t;
+    const insp = document.getElementById('inspector') as (HTMLElement & { theme?: string }) | null;
+    if (insp) insp.theme = t;
     void this.render();
     this.setStatus('Theme → ' + THEME_LABELS[t]);
   }
@@ -269,7 +269,7 @@ class AppController {
   }
 
   private syncPageSettings(): void {
-    const ctrl = document.getElementById('page-settings-ctrl') as
+    const ctrl = document.getElementById('inspector') as
       (HTMLElement & { margin?: string; fontSize?: string }) | null;
     if (ctrl) { ctrl.margin = this.margin; ctrl.fontSize = this.fontSize; }
   }
@@ -356,7 +356,7 @@ class AppController {
   downloadAIInstructions(): void {
     downloadAIInstructions();
     this.closeModal('ai-guide-modal');
-    this.setStatus('✓ AI instruction file downloaded');
+    this.setStatus('AI instruction file downloaded');
     this.showToast('Instruction file downloaded — upload it to any AI to get started!', 'success');
   }
 
@@ -370,7 +370,7 @@ class AppController {
       const html = await buildFullHTML(this.ctx());
       dlBlob(new Blob([html], { type: 'text/html' }), getBookTitle(md) + '.html');
       this.hideToast();
-      this.setStatus('✓ HTML exported');
+      this.setStatus('HTML exported');
       return;
     }
 
@@ -380,7 +380,7 @@ class AppController {
         const { blob, filename } = await exportEPUB(this.ctx());
         dlBlob(blob, filename);
         this.hideToast();
-        this.setStatus('✓ EPUB exported');
+        this.setStatus('EPUB exported');
         this.showToast('EPUB saved', 'success');
       } catch (err) {
         this.hideToast();
@@ -433,10 +433,11 @@ class AppController {
   }
 
   // ── Mobile: one pane at a time (≤768px; ignored on desktop) ─
-  switchMobileTab(tab: 'editor' | 'preview'): void {
+  switchMobileTab(tab: 'editor' | 'preview' | 'settings'): void {
     const app = document.querySelector('bc-app');
     app?.classList.toggle('mv-editor', tab === 'editor');
     app?.classList.toggle('mv-preview', tab === 'preview');
+    app?.classList.toggle('mv-settings', tab === 'settings');
     const sel = document.getElementById('mobile-pane') as (HTMLElement & { value?: string }) | null;
     if (sel && sel.value !== tab) sel.value = tab;
     if (tab === 'editor') this.editor?.focus({ preventScroll: true });

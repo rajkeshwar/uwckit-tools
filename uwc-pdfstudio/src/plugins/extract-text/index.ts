@@ -4,6 +4,7 @@ import { BASE_STYLES } from '../../ui/tokens/design-tokens.js';
 import { pdfEngine, PDFEngine, PluginRegistry } from '../../core/index.js';
 import type { IPlugin, PluginMeta } from '../../core/index.js';
 import '../../ui/index.js';
+import { icon } from '../../ui/status.js';
 
 const META: PluginMeta = {
   id: 'extract-text', name: 'Extract → DOCX', icon: 'file-earmark-word', tag: 'uwc-plugin-extract',
@@ -49,7 +50,7 @@ export class UwcPluginExtract extends LitElement {
           @files-selected="${(e: CustomEvent) => { this._file = (e.detail as File[])[0] ?? null; this._text = ''; this._docxBlob = null; }}">
         </ps-file-drop>
       </div>
-      <div class="hint-note">💡 Works on digital PDFs only. For scanned/image PDFs, use the ✨ OCR tool in the AI section.</div>
+      <div class="hint-note">${icon('lightbulb','warning')} Works on digital PDFs only. For scanned/image PDFs, use the OCR tool in the AI section.</div>
 
       ${this._busy ? html`<ps-progress indeterminate label="Extracting…" status="${this._status}"></ps-progress>` : ''}
 
