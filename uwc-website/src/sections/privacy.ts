@@ -41,7 +41,7 @@ export class WebsitePrivacy extends LitElement {
       border-radius: 16px;
     }
 
-    .pillar-icon  { font-size: 2rem; line-height: 1; }
+    .pillar-icon  { display:inline-flex; justify-content:center; font-size: 2rem; line-height: 1; }
 
     .pillar-label {
       font-size: 0.9375rem;
