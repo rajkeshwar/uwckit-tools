@@ -213,7 +213,6 @@ export async function doPrint(o: PrintOptions, ready?: Promise<unknown>): Promis
     .map((r) => r.cssText)
     .join('\n');
 
-  const coverH = paper.heightMm - top - bottom - 4;
   const printHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -230,7 +229,6 @@ ${styles}
 .book-page .page-inner { padding: 0 ${mm(gutter)} !important; }
 html, body { background: #fff !important; }
 .has-header .page-inner { padding-top: 75px !important; }
-.book-page > .page-inner > .book-cover { min-height: ${mm(coverH)} !important; }
 .page-footer, .running-head { display: none !important; }
 .page-break-visual { display: block !important; height: 0 !important; margin: 0 !important; border: 0 !important; break-after: page; }
 .page-break-visual::after { content: none !important; }

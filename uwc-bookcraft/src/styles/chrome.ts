@@ -70,8 +70,6 @@ html[data-uwc-color-scheme="dark"] #preview-scroll{background:#2a2f4a}
 .running-head{position:absolute;top:calc(var(--bm,3cm) * .33);left:var(--bm,3cm);right:var(--bm,3cm);z-index:2;padding-bottom:3px;border-bottom:.5pt solid var(--t-rule,#ddd);font:500 7.5pt var(--t-ui,system-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--t-muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .watermark-layer.wm-text{opacity:.07}
 .watermark-layer.wm-text span{font:800 clamp(2rem,8vw,4.5rem)/1 var(--t-head,Georgia),serif;letter-spacing:.08em;color:#1a1d2e;transform:rotate(-32deg)}
-/* A cover fills its page; a :::pagebreak::: after it starts the book on the next one. */
-.book-page > .page-inner > .book-cover{min-height:calc(var(--pw,794px) * var(--ph,1.414) - var(--bm,3cm) * 1.55 - 26px)}
 .page-break-visual{border-top:1.5px dashed #c5c9d3;text-align:center;color:#9aa0ad;font:10.5px var(--uwc-font-family,system-ui);margin:1.8em calc(-1 * var(--bm,3cm));position:relative;height:0}
 .page-break-visual::after{content:'Page break';background:#fff;padding:0 8px;position:relative;top:-8px;display:inline-block}
 

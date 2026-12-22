@@ -13,8 +13,6 @@ A Complete Reference for Senior Engineers
 Author: Your Name
 :::
 
-:::pagebreak:::
-
 :::toc:::
 
 ---
@@ -184,7 +182,7 @@ flowchart TD
 ## MODE 1 — BOOK
 Structure tags: \`:::cover\` (title / subtitle / \`Author: Name\`) \`:::\`, \`:::toc:::\`,
 \`:::chapter{N}\` Title \`:::\`, and \`:::pagebreak:::\`.
-Recommended order: cover → pagebreak → toc → pagebreak → chapter{1} → content →
+Recommended order: cover → toc (same page) → pagebreak → chapter{1} → content →
 pagebreak → chapter{2} → … Use callouts, tables, code and mermaid freely.
 
 \`\`\`
@@ -193,7 +191,6 @@ The Title
 A short subtitle
 Author: Your Name
 :::
-:::pagebreak:::
 :::toc:::
 :::pagebreak:::
 :::chapter{1}

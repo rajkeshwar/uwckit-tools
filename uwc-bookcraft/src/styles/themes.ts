@@ -171,7 +171,7 @@ const BASE = String.raw`
 .B .cn-pad,.B .cn-roman{display:none}
 .B .chapter-title{font-family:var(--t-head);font-weight:var(--t-hw);font-size:var(--t-cts);line-height:1.1;color:var(--t-head-ink);letter-spacing:var(--t-htrack);margin:.15em 0 0;text-wrap:balance}
 
-.B .book-cover{display:flex;flex-direction:column;justify-content:center;align-items:var(--t-cover-align);text-align:var(--t-cover-talign);min-height:9cm;padding:1em 0;color:var(--t-ink)}
+.B .book-cover{display:flex;flex-direction:column;justify-content:center;align-items:var(--t-cover-align);text-align:var(--t-cover-talign);padding:2.2em 0 1.6em;margin:0 0 2.2em;border-bottom:.5pt solid var(--t-rule);color:var(--t-ink)}
 .B .book-cover-ornament{display:none}
 .B .book-cover-title{font-family:var(--t-head);font-weight:var(--t-hw);font-size:var(--t-cover-s);line-height:1.06;color:var(--t-head-ink);letter-spacing:var(--t-htrack);text-wrap:balance;margin:0 0 .3em}
 .B .book-cover-subtitle{font-family:var(--t-body);font-style:italic;font-size:1.25em;line-height:1.35;color:var(--t-muted);max-width:30em;margin:0 0 1.3em}
@@ -495,7 +495,7 @@ body{margin:0;padding:0 .3em;font-size:1em}
 `;
   const tail = `
 body h3 .sn,body h4 .sn{position:static;margin-right:.4em}
-body .book-cover{min-height:0;padding:3em 0 2.5em}
+body .book-cover{padding:3em 0 2.5em}
 body .callout{break-inside:auto}
 body .c-sidebar{float:none;width:auto;margin:1em 0}
 body .two-col{column-count:1}
