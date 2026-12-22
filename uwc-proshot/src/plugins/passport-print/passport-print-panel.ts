@@ -94,8 +94,8 @@ export class PsPassportPrintPanel extends LitElement {
     .canvas-body { flex: 1; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 2rem; }
 
     .chip { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-    .chip-cyan  { background: rgba(34,211,200,0.1); color: var(--ps-accent,#22d3c8); border: 1px solid rgba(34,211,200,0.2); }
-    .chip-amber { background: rgba(245,158,11,0.1); color: var(--ps-amber,#f59e0b);  border: 1px solid rgba(245,158,11,0.2); }
+    .chip-cyan  { background: color-mix(in srgb, var(--uwc-color-primary) 12%, transparent); color: var(--ps-accent,#22d3c8); border: 1px solid color-mix(in srgb, var(--uwc-color-primary) 28%, transparent); }
+    .chip-amber { background: color-mix(in srgb, var(--uwc-color-warning) 14%, transparent); color: var(--ps-amber,#f59e0b);  border: 1px solid color-mix(in srgb, var(--uwc-color-warning) 30%, transparent); }
 
     .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ps-muted,#6b7280); gap: 1rem; min-height: 300px; min-width: 360px; max-width: 480px; border-radius: 8px; border: 1.5px dashed var(--ps-border2,#2e3440); text-align: center; padding: 2rem; }
     .placeholder .big { font-size: 3rem; opacity: 0.3; }
@@ -110,25 +110,14 @@ export class PsPassportPrintPanel extends LitElement {
     .info-card .lbl { font-size: 0.6rem; color: var(--ps-muted,#6b7280); margin-top: 0.1rem; text-transform: uppercase; letter-spacing: 0.06em; }
 
     .custom-row { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
-    .num-input { background: var(--ps-panel,#1a1e24); color: var(--ps-text,#e8eaf0); border: 1px solid var(--ps-border2,#2e3440); border-radius: 4px; padding: 0.3rem 0.5rem; font-size: 0.75rem; width: 70px; }
-    .num-input:focus { outline: 1px solid var(--ps-accent,#22d3c8); }
 
     .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
     .ctrl-label { font-size: 0.72rem; color: var(--ps-muted,#6b7280); font-weight: 500; flex-shrink: 0; }
-    select { background: var(--ps-panel,#1a1e24); color: var(--ps-text,#e8eaf0); border: 1px solid var(--ps-border2,#2e3440); border-radius: var(--ps-radius,6px); padding: 0.3rem 0.5rem; font-size: 0.75rem; font-family: inherit; cursor: pointer; flex: 1; }
-    select:focus { outline: 1px solid var(--ps-accent,#22d3c8); }
 
-    .btn { display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--ps-radius,6px); font-family: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; width: 100%; }
-    .btn-primary { background: var(--ps-accent,#22d3c8); color: var(--ps-bg,#0b0d0f); }
-    .btn-primary:hover { background: #1ab8af; }
-    .btn-primary:disabled { background: var(--ps-border2,#2e3440); color: var(--ps-muted,#6b7280); cursor: not-allowed; }
-    .btn-ghost { background: var(--ps-panel,#1a1e24); color: var(--ps-text,#e8eaf0); border: 1px solid var(--ps-border2,#2e3440); font-size: 0.7rem; padding: 0.3rem 0.65rem; }
-    .btn-ghost:hover { border-color: var(--ps-accent,#22d3c8); color: var(--ps-accent,#22d3c8); }
-    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-green { background: var(--ps-green,#22c55e); color: #000; }
-    .btn-green:hover { background: #16a34a; }
-    .btn-green:disabled { background: var(--ps-border2,#2e3440); color: var(--ps-muted,#6b7280); cursor: not-allowed; }
-    .btn-row { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+
+    .btn-row { display: flex; gap: .5rem; margin-top: .5rem; }
+    .btn-row uwc-button { flex: 1; }
+    .section > uwc-button + ps-progress-bar { margin-top: .75rem; }
 
     @media (max-width: 767px) {
       .split { display: flex; flex-direction: column; height: auto; }
@@ -152,10 +141,10 @@ export class PsPassportPrintPanel extends LitElement {
             ></ps-preset-pills>
             ${isCustom ? html`
               <div class="custom-row">
-                <input type="number" class="num-input" placeholder="W mm" .value=${String(this._customW)}
-                  @input=${(e: Event) => { this._customW = parseFloat((e.target as HTMLInputElement).value) || 35; this._updateInfo(); }} />
-                <input type="number" class="num-input" placeholder="H mm" .value=${String(this._customH)}
-                  @input=${(e: Event) => { this._customH = parseFloat((e.target as HTMLInputElement).value) || 45; this._updateInfo(); }} />
+                <uwc-inputnumber size="small" label="W mm" placeholder="W mm" .value=${this._customW} .min=${10} .max=${200}
+                  @uwc-value-change=${(e: CustomEvent) => { this._customW = e.detail.value || 35; this._updateInfo(); }}></uwc-inputnumber>
+                <uwc-inputnumber size="small" label="H mm" placeholder="H mm" .value=${this._customH} .min=${10} .max=${200}
+                  @uwc-value-change=${(e: CustomEvent) => { this._customH = e.detail.value || 45; this._updateInfo(); }}></uwc-inputnumber>
               </div>
             ` : ''}
             <div class="info-grid">
@@ -170,12 +159,8 @@ export class PsPassportPrintPanel extends LitElement {
             <div class="section-title">Print Sheet</div>
             <div class="ctrl-row">
               <span class="ctrl-label">Paper</span>
-              <select @change=${(e: Event) => { this._paper = (e.target as HTMLSelectElement).value; this._updateInfo(); }}>
-                <option value="4x6">4×6 inch (Photo Print)</option>
-                <option value="a4">A4 (210×297mm)</option>
-                <option value="letter">US Letter (8.5×11 in)</option>
-                <option value="5x7">5×7 inch</option>
-              </select>
+              <uwc-dropdown size="small" .options=${[{label:'4×6 inch (Photo Print)',value:'4x6'},{label:'A4 (210×297mm)',value:'a4'},{label:'US Letter (8.5×11 in)',value:'letter'},{label:'5×7 inch',value:'5x7'}]} .value=${this._paper}
+                @uwc-change=${(e: CustomEvent) => { this._paper = e.detail.value; this._updateInfo(); }}></uwc-dropdown>
             </div>
             <div class="ctrl-row">
               <span class="ctrl-label">Background</span>
@@ -185,11 +170,8 @@ export class PsPassportPrintPanel extends LitElement {
             </div>
             <div class="ctrl-row">
               <span class="ctrl-label">DPI</span>
-              <select @change=${(e: Event) => { this._dpi = parseInt((e.target as HTMLSelectElement).value); this._updateInfo(); }}>
-                <option value="150">150 dpi (web view)</option>
-                <option value="300" selected>300 dpi (print quality)</option>
-                <option value="600">600 dpi (high quality)</option>
-              </select>
+              <uwc-dropdown size="small" .options=${[{label:'150 dpi (web view)',value:150},{label:'300 dpi (print quality)',value:300},{label:'600 dpi (high quality)',value:600}]} .value=${this._dpi}
+                @uwc-change=${(e: CustomEvent) => { this._dpi = Number(e.detail.value); this._updateInfo(); }}></uwc-dropdown>
             </div>
             <ps-toggle label="Show crop guides" .checked=${this._guides}
               @ps-change=${(e: CustomEvent) => { this._guides = e.detail.checked; if (this._hasResult) this._generate(); }}
@@ -197,12 +179,10 @@ export class PsPassportPrintPanel extends LitElement {
           </div>
 
           <div class="section">
-            <button class="btn btn-primary" ?disabled=${!this._hasSource} @click=${this._generate}>
-              ⊞ Generate Passport Sheet
-            </button>
+            <uwc-button fluid variant="primary" icon="grid-3x3-gap" ?disabled=${!this._hasSource} @click=${this._generate}>Generate Passport Sheet</uwc-button>
             <div class="btn-row">
-              <button class="btn btn-green" ?disabled=${!this._hasResult} @click=${this._download}>↓ Download Sheet</button>
-              <button class="btn btn-ghost" ?disabled=${!this._hasResult} @click=${this._print}>🖨 Print</button>
+              <uwc-button fluid variant="success" icon="download" ?disabled=${!this._hasResult} @click=${this._download}>Download Sheet</uwc-button>
+              <uwc-button fluid variant="secondary" outline size="small" icon="printer" ?disabled=${!this._hasResult} @click=${this._print}>Print</uwc-button>
             </div>
           </div>
         </ps-collapsible-sidebar>

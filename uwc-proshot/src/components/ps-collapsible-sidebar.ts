@@ -21,14 +21,14 @@ export class PsCollapsibleSidebar extends LitElement {
     :host {
       display: flex;
       flex-direction: column;
-      background: var(--ps-surface, #13161a);
-      border-right: 1px solid var(--ps-border, #252a32);
+      background: var(--uwc-surface);
+      border-right: 1px solid var(--uwc-border);
       overflow-y: auto;
       overflow-x: hidden;
     }
     :host::-webkit-scrollbar { width: 4px; }
     :host::-webkit-scrollbar-track { background: transparent; }
-    :host::-webkit-scrollbar-thumb { background: var(--ps-border2, #2e3440); border-radius: 4px; }
+    :host::-webkit-scrollbar-thumb { background: var(--uwc-border); border-radius: 4px; }
 
     /* Toggle button — desktop: hidden */
     .toggle {
@@ -39,13 +39,13 @@ export class PsCollapsibleSidebar extends LitElement {
       font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
-      background: var(--ps-panel, #1a1e24);
-      border-bottom: 1px solid var(--ps-border, #252a32);
-      color: var(--ps-text, #e8eaf0);
+      background: var(--uwc-surface-sunken);
+      border-bottom: 1px solid var(--uwc-border);
+      color: var(--uwc-text);
       user-select: none;
       flex-shrink: 0;
     }
-    .toggle:hover { background: var(--ps-border, #252a32); }
+    .toggle:hover { background: var(--uwc-border); }
 
     .arrow {
       font-size: 0.8rem;
@@ -66,7 +66,7 @@ export class PsCollapsibleSidebar extends LitElement {
     @media (max-width: 767px) {
       :host {
         border-right: none;
-        border-bottom: 1px solid var(--ps-border, #252a32);
+        border-bottom: 1px solid var(--uwc-border);
         overflow: visible;
         max-height: none;
       }
@@ -78,8 +78,8 @@ export class PsCollapsibleSidebar extends LitElement {
   render() {
     return html`
       <div class="toggle" @click=${this._toggle}>
-        <span>⚙ Controls</span>
-        <span class="arrow ${this._collapsed ? 'rotated' : ''}">▾</span>
+        <span><uwc-icon name="sliders"></uwc-icon> Controls</span>
+        <uwc-icon class="arrow ${this._collapsed ? 'rotated' : ''}" name="chevron-down"></uwc-icon>
       </div>
       <div class="content ${this._collapsed ? 'collapsed' : ''}">
         <slot></slot>

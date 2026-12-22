@@ -1,120 +1,89 @@
 // ═══════════════════════════════════════════════════════════════
-//  <rf-header> — the desktop header. A flex bar holding: the
-//  uwc-menubar (brand + Template / File / Photo / Export menus) on
-//  the left, a centered uwc-selectbutton mode switch (Resume / Bio
-//  Data), and the quick Export dropdown + light/dark toggle on the
-//  right. The Template menu and active checks follow the doc mode.
+//  <rf-header> — headless wiring for the header controls that
+//  <rf-app> slots into the shared <tools-frame>: the Résumé / Bio Data
+//  mode switch, the Template + File menus and the Export split button.
+//  The markup lives in rf-app (slot attributes must be direct children
+//  of the frame); this element only binds data + events by id and keeps
+//  the template menu / mode in sync with the controller.
 // ═══════════════════════════════════════════════════════════════
-import { LitElement, html, type TemplateResult } from 'lit';
+import { LitElement, type TemplateResult, nothing } from 'lit';
 import { controller } from '../core/controller.js';
 import {
   TEMPLATE_OPTIONS, BIODATA_TEMPLATE_OPTIONS, MODE_OPTIONS,
   type MenuItem, type DocMode,
 } from '../core/types.js';
 
-interface UwcMenubar extends HTMLElement { items: MenuItem[]; }
 interface UwcMenu extends HTMLElement { items: MenuItem[]; }
 interface UwcSelect extends HTMLElement { options: unknown[]; value: unknown; }
+interface UwcSplit extends HTMLElement { items: MenuItem[]; }
+
+const byId = <T extends HTMLElement>(id: string): T | null => document.getElementById(id) as T | null;
 
 export class RfHeader extends LitElement {
   createRenderRoot(): HTMLElement { return this; }
+  render(): TemplateResult | typeof nothing { return nothing; }
 
-  firstUpdated(): void {
-    void this.wireMenubar();
-    void this.wireModeSwitch();
-    void this.wireExportMenu();
-    void this.wireToggle();
-  }
+  firstUpdated(): void { void this.wire(); }
 
-  /** Rebuild the menubar model (mode-aware templates + active checks). */
+  /** Rebuild the mode-aware menus. */
   refresh(): void {
-    const bar = this.querySelector('#header-menu') as UwcMenubar | null;
-    if (bar) bar.items = this.buildItems();
+    const tpl = byId<UwcMenu>('menu-template');
+    if (tpl) tpl.items = this.templateItems();
+    const exp = byId<UwcSplit>('btn-export');
+    if (exp) exp.items = this.exportItems();
   }
 
   /** Reflect the active doc mode onto the select button. */
   syncMode(mode: DocMode): void {
-    const sel = this.querySelector('#mode-switch') as UwcSelect | null;
+    const sel = byId<UwcSelect>('mode-switch');
     if (sel) sel.value = mode;
     this.refresh();
   }
 
-  private async wireMenubar(): Promise<void> {
-    await customElements.whenDefined('uwc-menubar');
-    const bar = this.querySelector('#header-menu') as UwcMenubar | null;
-    if (!bar) return;
-    bar.items = this.buildItems();
-    // Leaf items carry a `command`; menubar fires uwc-item-select on activation.
-    bar.addEventListener('uwc-item-select', (e) => {
-      const item = (e as CustomEvent<{ item: MenuItem }>).detail.item;
-      item?.command?.();
-    });
-  }
-
-  private async wireModeSwitch(): Promise<void> {
-    await customElements.whenDefined('uwc-selectbutton');
-    const sel = this.querySelector('#mode-switch') as UwcSelect | null;
-    if (!sel) return;
-    sel.options = MODE_OPTIONS;
-    sel.value = controller.docMode;
-    sel.addEventListener('uwc-change', (e) => {
-      const v = (e as CustomEvent<{ value: DocMode }>).detail.value;
-      if (v) controller.setDocMode(v);
-    });
-  }
-
-  private async wireExportMenu(): Promise<void> {
-    await customElements.whenDefined('uwc-menu');
-    const m = this.querySelector('#menu-export-quick') as UwcMenu | null;
-    if (!m) return;
+  private async wire(): Promise<void> {
+    await Promise.all(['uwc-menu', 'uwc-selectbutton', 'uwc-splitbutton'].map((t) => customElements.whenDefined(t)));
     const c = controller;
-    m.items = [
-      { label: 'Export PDF (Print)', icon: 'file-earmark-pdf',  command: () => void c.exportAs('pdf') },
-      { label: 'Export DOCX',        icon: 'file-earmark-word', command: () => void c.exportAs('docx') },
-    ];
-  }
 
-  private async wireToggle(): Promise<void> {
-    await customElements.whenDefined('uwc-toggleswitch');
-    const toggle = this.querySelector('#dark-toggle') as (HTMLElement & { checked?: boolean }) | null;
-    if (!toggle) return;
-    toggle.checked = controller.isDark;
-    toggle.addEventListener('uwc-change', (e) => {
-      controller.setDark((e as CustomEvent<{ checked: boolean }>).detail.checked);
+    const sel = byId<UwcSelect>('mode-switch');
+    if (sel) {
+      sel.options = MODE_OPTIONS;
+      sel.value = c.docMode;
+      sel.addEventListener('uwc-change', (e) => {
+        const v = (e as CustomEvent<{ value: DocMode }>).detail.value;
+        if (v) c.setDocMode(v);
+      });
+    }
+
+    const file = byId<UwcMenu>('menu-file');
+    if (file) {
+      file.items = [
+        { label: 'Add Photo',    icon: 'camera',            command: () => c.pickPhoto() },
+        { label: 'Remove Photo', icon: 'person-x',          command: () => c.removePhoto() },
+        { separator: true },
+        { label: 'Load Sample',  icon: 'file-earmark-text', command: () => c.loadSample() },
+        { label: 'Clear Editor', icon: 'trash',             command: () => c.clearEditor() },
+      ];
+    }
+
+    const exp = byId<UwcSplit>('btn-export');
+    exp?.addEventListener('uwc-click', () => void c.exportAs('pdf'));
+    exp?.addEventListener('uwc-item-select', (e) => {
+      (e as CustomEvent<{ item: MenuItem }>).detail.item?.command?.();
     });
+    this.refresh();
   }
 
-  /** Build the menubar model for the current doc mode. */
-  private buildItems(): MenuItem[] {
+  private exportItems(): MenuItem[] {
     const c = controller;
     return [
-      { label: 'Template', icon: 'palette', items: this.templateItems() },
-      {
-        label: 'File', icon: 'file-earmark',
-        items: [
-          { label: 'Add Photo',    icon: 'camera',            command: () => c.pickPhoto() },
-          { label: 'Remove Photo', icon: 'person-x',          command: () => c.removePhoto() },
-          { separator: true },
-          { label: 'Load Sample',  icon: 'file-earmark-text', command: () => c.loadSample() },
-          { label: 'Clear Editor', icon: 'trash',             command: () => c.clearEditor() },
-        ],
-      },
-      {
-        label: 'Export', icon: 'download',
-        items: [
-          { label: 'Export PDF (Print)', icon: 'file-earmark-pdf',  command: () => void c.exportAs('pdf') },
-          { label: 'Export DOCX',        icon: 'file-earmark-word', command: () => void c.exportAs('docx') },
-          { separator: true },
-          {
-            label: c.docMode === 'biodata' ? 'Export HTML' : 'Export Markdown',
-            icon: 'markdown', command: () => void c.exportAs('md'),
-          },
-        ],
-      },
+      { label: 'PDF (print)', icon: 'file-earmark-pdf',  command: () => void c.exportAs('pdf') },
+      { label: 'Word (.doc)', icon: 'file-earmark-word', command: () => void c.exportAs('docx') },
+      { separator: true },
+      { label: c.docMode === 'biodata' ? 'HTML' : 'Markdown', icon: 'markdown', command: () => void c.exportAs('md') },
     ];
   }
 
-  /** The Template submenu — resume designs or biodata frames per mode. */
+  /** The Template menu — resume designs or biodata frames per mode. */
   private templateItems(): MenuItem[] {
     const c = controller;
     if (c.docMode === 'biodata') {
@@ -124,43 +93,13 @@ export class RfHeader extends LitElement {
         command: () => c.setBiodataTemplate(o.value),
       }));
     }
-    const item = (group: 'Professional' | 'Fancy'): MenuItem[] =>
-      TEMPLATE_OPTIONS.filter((o) => o.group === group).map((o) => ({
+    const group = (g: 'Professional' | 'Fancy'): MenuItem[] =>
+      TEMPLATE_OPTIONS.filter((o) => o.group === g).map((o) => ({
         label: o.label,
         icon: o.value === c.currentTpl ? 'check2' : o.icon,
         command: () => c.setTemplate(o.value),
       }));
-    return [...item('Professional'), { separator: true }, ...item('Fancy')];
-  }
-
-  render(): TemplateResult {
-    return html`
-      <uwc-menubar id="header-menu" aria-label="ResumeForge">
-        <!-- start: brand + document-mode switch -->
-        <div slot="start" class="brand-group">
-          <div class="brand">
-            <div class="logo-mark">RF</div>
-            ResumeForge
-          </div>
-          
-        </div>
-
-        <!-- end: mode switch, export dropdown, light/dark toggle -->
-        <div slot="end" class="hdr-actions">
-          <uwc-selectbutton id="mode-switch" size="sm"
-            label="Document mode"></uwc-selectbutton>
-
-          <!-- Quick Export dropdown -->
-          <uwc-button size="small" variant="info" id="btn-export-quick"
-            label="Export" icon="download" icon-pos="left" title="Export PDF or DOCX"></uwc-button>
-          <uwc-menu id="menu-export-quick" trigger-id="btn-export-quick" placement="bottom-end"></uwc-menu>
-
-          <!-- Light / dark toggle -->
-          <uwc-toggleswitch size="small" id="dark-toggle" checked label="Dark"
-            title="Toggle light / dark mode"></uwc-toggleswitch>
-        </div>
-      </uwc-menubar>
-    `;
+    return [...group('Professional'), { separator: true }, ...group('Fancy')];
   }
 }
 

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" data-uwc-theme="lumen">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResumeForge — Lumen design proposal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/themes/index.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/index.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/layouts/dist/index.js"></script>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    uwc-textarea.md { font-family: var(--uwc-font-mono); --uwc-textarea-font-size: .86rem; --uwc-textarea-radius: 0; --uwc-textarea-border: 0; }
+    /* The résumé itself is a bespoke, print-isolated document surface (A4). */
+    .cv { box-sizing: border-box; width: 400px; text-align: left; aspect-ratio: 210 / 297; padding: 30px 32px; font: 400 9.5px/1.5 "DM Sans", system-ui, sans-serif; overflow: hidden; }
+    .cv h1 { font: 700 21px/1.1 var(--uwc-font-display); margin: 0; color: #1b1e3a; }
+    .cv .role { color: var(--uwc-color-primary); font-weight: 600; margin: 2px 0 6px; font-size: 11px; }
+    .cv .contact { color: #5a6079; font-size: 8.5px; padding-bottom: 8px; border-bottom: 2px solid var(--uwc-color-primary); }
+    .cv h2 { font: 700 9px var(--uwc-font-family); letter-spacing: .14em; text-transform: uppercase; color: var(--uwc-color-primary); margin: 12px 0 4px; }
+    .cv .job { display: flex; justify-content: space-between; font-weight: 700; margin-top: 5px; }
+    .cv .job span { font-weight: 400; color: #5a6079; }
+    .cv ul { margin: 3px 0 0; padding-left: 13px; }
+    .tpl { height: 64px; border-radius: var(--uwc-radius-sm); background: linear-gradient(var(--uwc-color-primary) 0 14%, transparent 14%) , repeating-linear-gradient(transparent 0 6px, var(--uwc-surface-sunken) 6px 8px); background-color: var(--uwc-surface); border: 1px solid var(--uwc-border); }
+  </style>
+</head>
+<body data-module="resume" data-active="editor">
+<div class="shell">
+  <uwc-sidebar>
+    <div slot="start" class="brand">
+      <uwc-icon name="file-earmark-person" tile="primary" size="1.2rem"></uwc-icon>
+      <div>ResumeForge<small>ATS résumé builder</small></div>
+    </div>
+    <uwc-flex slot="end" align="center" justify="space-between" gap="sm">
+      <uwc-flex align="center" gap="sm"><uwc-avatar label="RK" size="small"></uwc-avatar><span>Raj K.</span></uwc-flex>
+      <uwc-button data-toggle-scheme variant="secondary" text iconOnly size="small" icon="moon" ariaLabel="Toggle dark mode"></uwc-button>
+    </uwc-flex>
+  </uwc-sidebar>
+
+  <div class="main">
+    <uwc-toolbar aria-label="Résumé header">
+      <uwc-flex slot="start" align="center" gap="sm">
+        <uwc-button data-toggle-sidebar variant="secondary" text iconOnly size="small" icon="layout-sidebar" ariaLabel="Toggle navigation"></uwc-button>
+        <strong>Senior Engineer — 2026</strong>
+        <uwc-tag value="Autosaved" severity="success" dot size="small"></uwc-tag><span>
+      </span></uwc-flex>
+      <uwc-selectbutton slot="center" size="small" label="Document type" value="resume" data-options='[{"label":"Résumé","value":"resume"},{"label":"Biodata","value":"biodata"}]'></uwc-selectbutton>
+      <uwc-flex slot="end" align="center" gap="sm">
+        <uwc-dropdown size="small" value="modern" data-options='[{"label":"Classic Standard","value":"classic"},{"label":"Modern Blue","value":"modern"},{"label":"Executive Gold","value":"gold"},{"label":"Compact Max","value":"compact"},{"label":"Minimal ATS","value":"minimal"},{"label":"Elegant Green","value":"green"},{"label":"Dark Sidebar","value":"dark"}]'></uwc-dropdown>
+        <uwc-splitbutton label="Export" icon="download" size="small" data-items='[{"label":"PDF (print)","icon":"file-earmark-pdf","shortcut":"⌘P"},{"label":"Word (.docx)","icon":"file-earmark-word"}]'></uwc-splitbutton>
+      </uwc-flex>
+    </uwc-toolbar>
+
+    <div class="content">
+      <uwc-splitter class="flush" state-key="rf-split">
+        <uwc-splitter-panel size="36" min-size="22">
+          <uwc-textarea class="md" fluid rows="40" resize="none" aria-label="Markdown source" value="# Raj Keshwar
+**Senior Software Engineer**
+raj@example.com · Bengaluru · github.com/raj
+
+## Summary
+Platform engineer with 9 years building design systems
+and developer tooling at scale.
+
+## Experience
+### Staff Engineer — UWC Kit | 2022 – Present
+- Led migration of 60+ apps to a shared component library
+- Cut bundle size by 38% through tree-shaking
+
+### Senior Engineer — Nuoma | 2018 – 2022
+- Built the realtime fleet dashboard (Lit, TypeScript)
+
+## Skills
+TypeScript · Lit · Next.js · Accessibility"></uwc-textarea>
+        </uwc-splitter-panel>
+
+        <uwc-splitter-panel size="40" min-size="28">
+          <div class="pane stage" style="min-height:100%">
+            <uwc-stack gap="md" align="center">
+              <uwc-flex align="center" gap="sm"><span class="label">Live preview</span><uwc-tag value="A4 · Modern Blue" severity="secondary" size="small"></uwc-tag></uwc-flex>
+              <div class="sheet cv">
+                <h1>Raj Keshwar</h1>
+                <div class="role">Senior Software Engineer</div>
+                <div class="contact">raj@example.com · Bengaluru · github.com/raj</div>
+                <h2>Summary</h2>
+                <div>Platform engineer with 9 years building design systems and developer tooling at scale.</div>
+                <h2>Experience</h2>
+                <div class="job">Staff Engineer — UWC Kit <span>2022 – Present</span></div>
+                <ul><li>Led migration of 60+ apps to a shared component library</li><li>Cut bundle size by 38% through tree-shaking</li></ul>
+                <div class="job">Senior Engineer — Nuoma <span>2018 – 2022</span></div>
+                <ul><li>Built the realtime fleet dashboard (Lit, TypeScript)</li></ul>
+                <h2>Skills</h2>
+                <div>TypeScript · Lit · Next.js · Accessibility</div>
+              </div>
+            </uwc-stack>
+          </div>
+        </uwc-splitter-panel>
+
+        <uwc-splitter-panel size="24" min-size="18">
+          <div class="pane panel-pad">
+            <uwc-stack gap="md">
+              <uwc-stat label="ATS score" value="92" caption="out of 100" delta="6" trend="up" delta-label="vs. last draft" icon="shield-check" severity="success"></uwc-stat>
+              <uwc-card outline title="Checks">
+                <uwc-stack gap="sm">
+                  <uwc-flex align="center" gap="sm"><uwc-tag value="Pass" severity="success" size="small"></uwc-tag><span>Standard section headings</span></uwc-flex>
+                  <uwc-flex align="center" gap="sm"><uwc-tag value="Pass" severity="success" size="small"></uwc-tag><span>Single-column, selectable text</span></uwc-flex>
+                  <uwc-flex align="center" gap="sm"><uwc-tag value="Tip" severity="warning" size="small"></uwc-tag><span>Add measurable results to 1 role</span></uwc-flex>
+                </uwc-stack>
+              </uwc-card>
+              <span class="label">Templates</span>
+              <uwc-grid cols="3" gap="sm">
+                <div class="tpl" role="img" aria-label="Classic"></div><div class="tpl" role="img" aria-label="Modern" style="outline:2px solid var(--uwc-color-primary)"></div><div class="tpl" role="img" aria-label="Gold"></div>
+                <div class="tpl" role="img" aria-label="Compact"></div><div class="tpl" role="img" aria-label="Minimal"></div><div class="tpl" role="img" aria-label="Green"></div>
+              </uwc-grid>
+              <uwc-accordion>
+                <uwc-accordion-panel header="Photo &amp; layout" open>
+                  <uwc-stack gap="sm">
+                    <uwc-fileupload mode="basic" accept="image/*" choose-label="Upload photo"></uwc-fileupload>
+                    <uwc-toggleswitch fluid label="Show photo"></uwc-toggleswitch>
+                    <uwc-slider fluid label="Font scale" show-value value-suffix="%" min="85" max="115" value="100"></uwc-slider>
+                  </uwc-stack>
+                </uwc-accordion-panel>
+              </uwc-accordion>
+            </uwc-stack>
+          </div>
+        </uwc-splitter-panel>
+      </uwc-splitter>
+    </div>
+
+    <uwc-toolbar class="statusbar" aria-label="Status">
+      <uwc-flex slot="start" gap="lg"><span>1 page</span><span>412 words</span></uwc-flex>
+      <span slot="end">Print tip: set margins to “None” and enable background graphics</span>
+    </uwc-toolbar>
+  </div>
+</div>
+<script>
+  window.MODULE_NAV = [
+    { id: 'build', label: 'Build', icon: 'pencil-square', items: [
+      { id: 'editor', label: 'Editor', icon: 'code-square' },
+      { id: 'templates', label: 'Templates', icon: 'layout-text-window', badge: '7' },
+      { id: 'biodata', label: 'Biodata', icon: 'person-vcard' } ] },
+    { id: 'check', label: 'Optimise', icon: 'graph-up-arrow', items: [{ id: 'ats', label: 'ATS check', icon: 'shield-check' }, { id: 'samples', label: 'Sample résumés', icon: 'files' }] },
+  ];
+</script>
+<script src="shell.js"></script>
+</body>
+</html>

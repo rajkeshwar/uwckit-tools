@@ -123,6 +123,7 @@ export function doPrint(margin: string, fontSize: string): void {
     '.swatch', '.mob-', '.status-dot', '#status-msg', '.print-tip-',
     '.ai-hero', '.ai-step', '.ai-tag', '.ai-download',
     '.ai-prompt', '.ai-tags', '@keyframes',
+    '#workspace', '.fmt-bar', '.doc-title', '.grp-inline', '.page-pop', '.mobile-tabs', '.panel-badges', '.hide-sm', 'bc-app', 'uwc-',
   ];
 
   const isAppLayoutRule = (r: CSSRule): boolean => {

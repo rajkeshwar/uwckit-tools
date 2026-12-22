@@ -66,8 +66,8 @@ export class PsEnhancePanel extends LitElement {
     .canvas-body { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 2rem; }
 
     .chip { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-    .chip-cyan  { background: rgba(34,211,200,0.1); color: var(--ps-accent,#22d3c8); border: 1px solid rgba(34,211,200,0.2); }
-    .chip-amber { background: rgba(245,158,11,0.1); color: var(--ps-amber,#f59e0b);  border: 1px solid rgba(245,158,11,0.2); }
+    .chip-cyan  { background: color-mix(in srgb, var(--uwc-color-primary) 12%, transparent); color: var(--ps-accent,#22d3c8); border: 1px solid color-mix(in srgb, var(--uwc-color-primary) 28%, transparent); }
+    .chip-amber { background: color-mix(in srgb, var(--uwc-color-warning) 14%, transparent); color: var(--ps-amber,#f59e0b);  border: 1px solid color-mix(in srgb, var(--uwc-color-warning) 30%, transparent); }
 
     .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ps-muted,#6b7280); gap: 1rem; min-height: 300px; min-width: 360px; max-width: 480px; border-radius: 8px; border: 1.5px dashed var(--ps-border2,#2e3440); text-align: center; padding: 2rem; }
     .placeholder .big { font-size: 3rem; opacity: 0.3; }
@@ -76,10 +76,10 @@ export class PsEnhancePanel extends LitElement {
     .img-frame { position: relative; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--ps-border2,#2e3440), 0 8px 32px rgba(0,0,0,0.6); }
     canvas { display: block; max-width: min(100%,700px); max-height: calc(100vh - 170px); }
 
-    .btn { display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--ps-radius,6px); font-family: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; width: 100%; }
-    .btn-green { background: var(--ps-green,#22c55e); color: #000; }
-    .btn-green:hover { background: #16a34a; }
-    .btn-green:disabled { background: var(--ps-border2,#2e3440); color: var(--ps-muted,#6b7280); cursor: not-allowed; }
+
+    .btn-row { display: flex; gap: .5rem; margin-top: .5rem; }
+    .btn-row uwc-button { flex: 1; }
+    .section > uwc-button + ps-progress-bar { margin-top: .75rem; }
 
     @media (max-width: 767px) {
       .split { display: flex; flex-direction: column; height: auto; }
@@ -132,9 +132,7 @@ export class PsEnhancePanel extends LitElement {
           </div>
 
           <div class="section">
-            <button class="btn btn-green" ?disabled=${!this._hasSource} @click=${this._download}>
-              ↓ Download Enhanced
-            </button>
+            <uwc-button fluid variant="success" icon="download" ?disabled=${!this._hasSource} @click=${this._download}>Download Enhanced</uwc-button>
           </div>
         </ps-collapsible-sidebar>
 

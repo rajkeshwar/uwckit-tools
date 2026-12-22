@@ -27,15 +27,15 @@ export class UwcPluginTables extends LitElement {
       background: var(--uwc-surface); border: 1px solid var(--uwc-border);
       border-radius: var(--uwc-radius-lg); font-size: 12px;
       font-family: var(--uwc-font-mono); line-height: 1.6; white-space: pre-wrap;
-      max-width: 900px; max-height: 460px; overflow: auto; color: var(--uwc-text-primary);
+      max-width: 900px; max-height: 460px; overflow: auto; color: var(--uwc-text);
     }
-    .output-area.streaming { border-color: var(--uwc-color-ai); background: var(--uwc-color-ai-light); }
+    .output-area.streaming { border-color: var(--ps-ai); background: var(--ps-ai-soft); }
     .output-area::-webkit-scrollbar { width: 5px; height: 5px; }
-    .output-area::-webkit-scrollbar-thumb { background: var(--uwc-border-strong); border-radius: 3px; }
-    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--uwc-color-ai); }
+    .output-area::-webkit-scrollbar-thumb { background: var(--ps-border-strong); border-radius: 3px; }
+    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--ps-ai); }
     @keyframes blink { 50% { opacity: 0; } }
-    .status { margin-top: var(--uwc-space-3); font-size: var(--uwc-text-sm); color: var(--uwc-text-tertiary); }
-    .hint-note { max-width: 600px; margin-top: var(--uwc-space-3); padding: var(--uwc-space-3) var(--uwc-space-4); background: var(--uwc-color-primary-light); border-radius: var(--uwc-radius-md); font-size: var(--uwc-text-xs); color: var(--uwc-text-secondary); }
+    .status { margin-top: var(--uwc-space-3); font-size: var(--ps-text-sm); color: var(--uwc-text-muted); }
+    .hint-note { max-width: 600px; margin-top: var(--uwc-space-3); padding: var(--uwc-space-3) var(--uwc-space-4); background: var(--ps-primary-soft); border-radius: var(--uwc-radius-md); font-size: var(--ps-text-xs); color: var(--uwc-text-secondary); }
   `;
 
   @state() private _file:     File | null = null;
@@ -50,10 +50,10 @@ export class UwcPluginTables extends LitElement {
       <uwc-ai-engine-panel></uwc-ai-engine-panel>
 
       <div class="drop-wrap">
-        <uwc-file-drop accept=".pdf" label="Drop a PDF containing tables"
+        <ps-file-drop accept=".pdf" label="Drop a PDF containing tables"
           hint="Works on digital PDFs with structured data"
           @files-selected="${(e: CustomEvent) => { this._file = (e.detail as File[])[0] ?? null; this._output = ''; this._csvBlob = null; }}">
-        </uwc-file-drop>
+        </ps-file-drop>
       </div>
       <div class="hint-note">
         💡 The AI reads the extracted text and reconstructs any tabular data as valid CSV.
@@ -61,14 +61,12 @@ export class UwcPluginTables extends LitElement {
       </div>
 
       <div class="actions">
-        <uwc-button variant="ai" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}"
-          @click="${this._extract}">
-          <uwc-icon name="table" slot="icon" size="16"></uwc-icon>
+        <uwc-button variant="help" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}"
+          @click="${this._extract}" icon="table">
           Extract Tables (Local AI)
         </uwc-button>
         ${this._csvBlob ? html`
-          <uwc-button variant="secondary" @click="${this._downloadCsv}">
-            <uwc-icon name="download" slot="icon" size="16"></uwc-icon>
+          <uwc-button variant="secondary" @click="${this._downloadCsv}" icon="download">
             Download tables.csv
           </uwc-button>` : ''}
       </div>

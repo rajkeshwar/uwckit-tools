@@ -1,12 +1,12 @@
 // ═══════════════════════════════════════════════════════════════
-//  <bc-toolbar> — the desktop top toolbar: brand, format / callout
-//  menus, a centered Book/Question/Notes mode select, the mode-aware
-//  "Layout / Question / Insert" menu, theme overlay + page settings,
-//  undo/redo, export menu and the dark-mode toggle. Light DOM.
+//  <bc-toolbar> — headless wiring for the controls <bc-app> slots into
+//  the shared <tools-frame> (header: mode select, theme, page setup,
+//  export) and the editor's format bar (Format / Callouts / Layout /
+//  Page menus). Binds data + events by id; the markup lives in bc-app.
 // ═══════════════════════════════════════════════════════════════
-import { LitElement, html, type TemplateResult } from 'lit';
+import { LitElement, nothing, type TemplateResult } from 'lit';
 import { controller } from '../core/controller.js';
-import { DOC_MODE_OPTIONS, type DocMode, type MenuItem } from '../core/types.js';
+import { DOC_MODE_OPTIONS, THEME_LABELS, type BookTheme, type DocMode, type MenuItem } from '../core/types.js';
 import './bc-page-settings.js';
 
 interface UwcMenu extends HTMLElement { items: MenuItem[]; }
@@ -14,11 +14,12 @@ interface UwcSelect extends HTMLElement { options: unknown[]; value: unknown; }
 
 export class BcToolbar extends LitElement {
   createRenderRoot(): HTMLElement { return this; }
+  render(): TemplateResult | typeof nothing { return nothing; }
 
   firstUpdated(): void {
     void this.wireMenus();
     void this.wireModeSelect();
-    void this.wireToggle();
+    void this.wireHeader();
   }
 
   /** Called by the controller when the document mode changes. */
@@ -30,7 +31,7 @@ export class BcToolbar extends LitElement {
     await customElements.whenDefined('uwc-menu');
     const c = controller;
     const set = (id: string, items: MenuItem[]) => {
-      const m = this.querySelector('#' + id) as UwcMenu | null;
+      const m = document.querySelector('#' + id) as UwcMenu | null;
       if (m) m.items = items;
     };
 
@@ -72,20 +73,14 @@ export class BcToolbar extends LitElement {
       { label: 'Clear Editor', icon: 'trash', danger: true, command: () => c.clearEditor() },
     ]);
 
-    set('menu-export', [
-      { label: 'Export HTML', icon: 'code-slash',       command: () => void c.exportAs('html') },
-      { label: 'Export PDF',  icon: 'file-earmark-pdf', command: () => c.showPrintTip() },
-      { label: 'Export EPUB', icon: 'book',             command: () => void c.exportAs('epub') },
-    ]);
-
     this.setLayoutMenu(controller.docMode);
   }
 
   /** Populate the mode-aware structural-insert menu + its button label. */
   private setLayoutMenu(mode: DocMode): void {
     const c = controller;
-    const btn = this.querySelector('#btn-layout');
-    const menu = this.querySelector('#menu-layout') as UwcMenu | null;
+    const btn = document.querySelector('#btn-layout');
+    const menu = document.querySelector('#menu-layout') as UwcMenu | null;
     if (!menu) return;
 
     const mermaid: MenuItem = { label: 'Mermaid Diagram', icon: 'diagram-3', command: () => c.ins('mermaid') };
@@ -136,7 +131,7 @@ export class BcToolbar extends LitElement {
 
   private async wireModeSelect(): Promise<void> {
     await customElements.whenDefined('uwc-selectbutton');
-    const sel = this.querySelector('#doc-mode-select') as UwcSelect | null;
+    const sel = document.querySelector('#doc-mode-select') as UwcSelect | null;
     if (!sel) return;
     sel.options = DOC_MODE_OPTIONS;
     sel.value = controller.docMode;
@@ -146,91 +141,52 @@ export class BcToolbar extends LitElement {
     });
   }
 
-  private async wireToggle(): Promise<void> {
-    await customElements.whenDefined('uwc-toggleswitch');
-    const toggle = this.querySelector('#dark-toggle');
-    toggle?.addEventListener('uwc-change', (e) => {
-      controller.setDark((e as CustomEvent<{ checked: boolean }>).detail.checked);
-    });
-  }
-
-  render(): TemplateResult {
+  /** Header controls: theme, preview mode, mobile pane switch and the Export split button. */
+  private async wireHeader(): Promise<void> {
+    await Promise.all(['uwc-dropdown', 'uwc-selectbutton', 'uwc-splitbutton'].map((t) => customElements.whenDefined(t)));
     const c = controller;
-    return html`
-      <div id="tb">
-        <div class="brand">
-          <uwc-icon name="book-half" size="22px" color="#c9a84c"></uwc-icon>
-          <span class="brand-name">BookCraft</span>
-        </div>
+    const q = <T extends HTMLElement>(id: string): T | null => document.getElementById(id) as T | null;
 
-        <uwc-button size="small" outline id="ai-guide-btn" label="AI Guide" icon="stars" icon-pos="left"
-          @click=${() => c.openModal('ai-guide-modal')} title="How to use AI to generate books"></uwc-button>
+    const theme = q<HTMLElement & { options: unknown[]; value: unknown }>('theme-select');
+    if (theme) {
+      theme.options = (Object.keys(THEME_LABELS) as BookTheme[]).map((k) => ({ label: THEME_LABELS[k], value: k }));
+      theme.value = c.theme;
+      theme.addEventListener('uwc-change', (e) => {
+        const v = (e as CustomEvent<{ value: BookTheme }>).detail.value;
+        if (v && v !== c.theme) c.setTheme(v);
+      });
+    }
 
-        <div class="sep"></div>
+    const prev = q<UwcSelect>('preview-mode');
+    if (prev) {
+      prev.options = [{ label: 'Book', value: 'book' }, { label: 'Plain', value: 'plain' }];
+      prev.value = c.previewMode;
+      prev.addEventListener('uwc-change', (e) => {
+        const v = (e as CustomEvent<{ value: 'book' | 'plain' }>).detail.value;
+        if (v) c.setPreviewMode(v);
+      });
+    }
 
-        <uwc-button size="small" id="btn-fmt" label="Format" icon="type" icon-pos="left" text></uwc-button>
-        <uwc-menu id="menu-fmt" trigger-id="btn-fmt"></uwc-menu>
+    const pane = q<UwcSelect>('mobile-pane');
+    if (pane) {
+      pane.options = [{ label: 'Editor', value: 'editor', icon: 'pencil' }, { label: 'Preview', value: 'preview', icon: 'eye' }];
+      pane.value = 'editor';
+      pane.addEventListener('uwc-change', (e) => {
+        const v = (e as CustomEvent<{ value: 'editor' | 'preview' }>).detail.value;
+        if (v) c.switchMobileTab(v);
+      });
+    }
 
-        <uwc-button size="small" id="btn-call" label="Callouts" icon="info-circle" icon-pos="left" text></uwc-button>
-        <uwc-menu id="menu-call" trigger-id="btn-call"></uwc-menu>
-
-        <uwc-button size="small" id="btn-layout" label="Layout" icon="layout-text-sidebar" icon-pos="left" text></uwc-button>
-        <uwc-menu id="menu-layout" trigger-id="btn-layout"></uwc-menu>
-
-        <uwc-button size="small" label="Image" icon="image" icon-pos="left"
-          @click=${() => c.openModal('img-modal')} variant="success" text></uwc-button>
-
-        <div class="sep"></div>
-
-        <uwc-button size="small" id="btn-page" label="Page Setup" icon="file-earmark" icon-pos="left" text></uwc-button>
-        <uwc-menu id="menu-page" trigger-id="btn-page"></uwc-menu>
-
-        <uwc-overlay id="overlay-theme" placement="bottom-start">
-          <uwc-button size="small" slot="trigger" label="Classic" id="theme-label-btn" icon="sun" icon-pos="left" text></uwc-button>
-          <div slot="content" style="padding:12px;min-width:260px">
-            <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">Book Themes</div>
-            <div class="theme-opt active" id="t-classic" @click=${() => c.setTheme('classic')}>
-              <div class="swatch"><div class="sw-a" style="background:#fffdf8"></div><div class="sw-b" style="background:#1a2744"></div></div>
-              <div><div style="font-weight:600">Classic Book</div><div style="font-size:10px;color:var(--muted)">Crimson Pro · warm paper · serif elegance</div></div>
-            </div>
-            <div class="theme-opt" id="t-handwritten" @click=${() => c.setTheme('handwritten')}>
-              <div class="swatch"><div class="sw-a" style="background:#fefcf5"></div><div class="sw-b" style="background:#5a3820"></div></div>
-              <div><div style="font-weight:600;font-family:'Caveat',cursive;font-size:14px">Handwritten</div><div style="font-size:10px;color:var(--muted)">Kalam + Caveat · warm paper · handwritten</div></div>
-            </div>
-            <div class="theme-opt" id="t-modern" @click=${() => c.setTheme('modern')}>
-              <div class="swatch"><div class="sw-a" style="background:#f8fafc"></div><div class="sw-b" style="background:#1e40af"></div></div>
-              <div><div style="font-weight:600">Modern Clean</div><div style="font-size:10px;color:var(--muted)">Sora · clean white · blue accents</div></div>
-            </div>
-            <div class="theme-opt" id="t-academic" @click=${() => c.setTheme('academic')}>
-              <div class="swatch"><div class="sw-a" style="background:#fdf7ef"></div><div class="sw-b" style="background:#b8860b"></div></div>
-              <div><div style="font-weight:600">Dark Academic</div><div style="font-size:10px;color:var(--muted)">Fraunces · parchment · ornamental</div></div>
-            </div>
-            <div style="height:1px;background:var(--border);margin:8px 0"></div>
-            <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px">Page Settings</div>
-            <bc-page-settings id="page-settings-ctrl"></bc-page-settings>
-          </div>
-        </uwc-overlay>
-
-        <div class="sep"></div>
-
-        <div class="undo-redo">
-          <uwc-button size="small" id="undo-btn" icon="arrow-counterclockwise" icon-only
-            @click=${() => c.doUndo()} title="Undo (Ctrl+Z)" style="opacity:.35"></uwc-button>
-          <uwc-button size="small" id="redo-btn" icon="arrow-clockwise" icon-only
-            @click=${() => c.doRedo()} title="Redo (Ctrl+Y)" style="opacity:.35"></uwc-button>
-        </div>
-
-        <!-- Centered document-mode select: Book / Question / Notes -->
-        <div class="tb-spacer"></div>
-        <uwc-selectbutton id="doc-mode-select" size="sm" label="Document mode"></uwc-selectbutton>
-        <div class="tb-spacer"></div>
-
-        <uwc-button size="small" id="btn-export" label="Export" icon="download" icon-pos="left" variant="info"></uwc-button>
-        <uwc-menu id="menu-export" trigger-id="btn-export"></uwc-menu>
-
-        <uwc-toggleswitch size="small" id="dark-toggle" checked label="Dark"></uwc-toggleswitch>
-      </div>
-    `;
+    const exp = q<HTMLElement & { items: MenuItem[] }>('btn-export');
+    if (exp) {
+      exp.items = [
+        { label: 'PDF (print)', icon: 'file-earmark-pdf', command: () => c.showPrintTip() },
+        { label: 'HTML',        icon: 'code-slash',       command: () => void c.exportAs('html') },
+        { label: 'EPUB',        icon: 'book',             command: () => void c.exportAs('epub') },
+      ];
+      exp.addEventListener('uwc-click', () => c.showPrintTip());
+      exp.addEventListener('uwc-item-select', (e) => (e as CustomEvent<{ item: MenuItem }>).detail.item?.command?.());
+    }
   }
 }
 

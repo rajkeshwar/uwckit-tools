@@ -75,7 +75,7 @@ export class PsSmartCropPanel extends LitElement {
     .canvas-body { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 2rem; }
 
     .chip { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-    .chip-cyan { background: rgba(34,211,200,0.1); color: var(--ps-accent,#22d3c8); border: 1px solid rgba(34,211,200,0.2); }
+    .chip-cyan { background: color-mix(in srgb, var(--uwc-color-primary) 12%, transparent); color: var(--ps-accent,#22d3c8); border: 1px solid color-mix(in srgb, var(--uwc-color-primary) 28%, transparent); }
 
     .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ps-muted,#6b7280); gap: 1rem; min-height: 300px; min-width: 360px; max-width: 480px; border-radius: 8px; border: 1.5px dashed var(--ps-border2,#2e3440); text-align: center; padding: 2rem; }
     .placeholder .big { font-size: 3rem; opacity: 0.3; }
@@ -84,20 +84,13 @@ export class PsSmartCropPanel extends LitElement {
     .img-frame { position: relative; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--ps-border2,#2e3440), 0 8px 32px rgba(0,0,0,0.6); }
     canvas { display: block; max-width: min(100%,700px); max-height: calc(100vh - 170px); }
 
-    .face-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.6rem; border-radius: 20px; font-size: 0.68rem; font-weight: 600; background: rgba(34,197,94,0.1); color: var(--ps-green,#22c55e); border: 1px solid rgba(34,197,94,0.2); margin-top: 0.5rem; }
+    .face-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.6rem; border-radius: 20px; font-size: 0.68rem; font-weight: 600; background: color-mix(in srgb, var(--uwc-color-success) 14%, transparent); color: var(--ps-green,#22c55e); border: 1px solid color-mix(in srgb, var(--uwc-color-success) 30%, transparent); margin-top: 0.5rem; }
     .info-text { font-size: 0.68rem; color: var(--ps-muted,#6b7280); }
 
-    .btn { display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--ps-radius,6px); font-family: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; width: 100%; }
-    .btn-primary { background: var(--ps-accent,#22d3c8); color: var(--ps-bg,#0b0d0f); }
-    .btn-primary:hover { background: #1ab8af; }
-    .btn-primary:disabled { background: var(--ps-border2,#2e3440); color: var(--ps-muted,#6b7280); cursor: not-allowed; }
-    .btn-ghost { background: var(--ps-panel,#1a1e24); color: var(--ps-text,#e8eaf0); border: 1px solid var(--ps-border2,#2e3440); font-size: 0.7rem; padding: 0.3rem 0.65rem; }
-    .btn-ghost:hover { border-color: var(--ps-accent,#22d3c8); color: var(--ps-accent,#22d3c8); }
-    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-green { background: var(--ps-green,#22c55e); color: #000; }
-    .btn-green:hover { background: #16a34a; }
-    .btn-green:disabled { background: var(--ps-border2,#2e3440); color: var(--ps-muted,#6b7280); cursor: not-allowed; }
-    .btn-row { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+
+    .btn-row { display: flex; gap: .5rem; margin-top: .5rem; }
+    .btn-row uwc-button { flex: 1; }
+    .section > uwc-button + ps-progress-bar { margin-top: .75rem; }
 
     @media (max-width: 767px) {
       .split { display: flex; flex-direction: column; height: auto; }
@@ -150,19 +143,13 @@ export class PsSmartCropPanel extends LitElement {
           </div>
 
           <div class="section">
-            <button class="btn btn-primary" ?disabled=${!this._hasSource} @click=${() => this._performCrop()}>
-              ⊡ Auto-Align &amp; Crop
-            </button>
+            <uwc-button fluid variant="primary" ?disabled=${!this._hasSource} @click=${() =>this._performCrop()}> ⊡ Auto-Align & Crop</uwc-button>
           </div>
 
           <div class="section">
-            <button class="btn btn-green" ?disabled=${!this._hasResult} @click=${this._download}>
-              ↓ Download Cropped
-            </button>
+            <uwc-button fluid variant="success" icon="download" ?disabled=${!this._hasResult} @click=${this._download}>Download Cropped</uwc-button>
             <div class="btn-row">
-              <button class="btn btn-ghost" ?disabled=${!this._hasResult} @click=${this._sendToPassport}>
-                → Passport Print
-              </button>
+              <uwc-button fluid variant="secondary" outline size="small" icon="arrow-right" ?disabled=${!this._hasResult} @click=${this._sendToPassport}>Passport Print</uwc-button>
             </div>
           </div>
         </ps-collapsible-sidebar>

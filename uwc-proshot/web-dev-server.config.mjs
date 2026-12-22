@@ -2,8 +2,8 @@
 import { esbuildPlugin } from '@web/dev-server-esbuild';
 
 export default {
-  rootDir:     '.',
-  open:        true,
+  rootDir:     '..',
+  open:        '/uwc-proshot/',
   watch:       true,
   nodeResolve: true,
 

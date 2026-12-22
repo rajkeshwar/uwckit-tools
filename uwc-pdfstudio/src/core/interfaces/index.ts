@@ -2,13 +2,13 @@
 //  IPlugin — every feature must implement this contract
 // ═══════════════════════════════════════════════════════════════
 
-import type { IconName } from '../../ui/icons.js';
+
 
 export interface PluginMeta {
   readonly id:          string;       // unique slug, e.g. 'merge'
   readonly name:        string;       // display name
   readonly description: string;
-  readonly icon:        IconName;
+  readonly icon:        string;       // Bootstrap Icons name for <uwc-icon>
   readonly tag:         string;       // custom element tag, e.g. 'uwc-plugin-merge'
   readonly category:    'pdf' | 'ai'; // groups in sidebar
   readonly order:       number;       // sidebar sort order

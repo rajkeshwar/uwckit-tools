@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-uwc-theme="lumen">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookCraft — Lumen design proposal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/themes/index.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/index.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/layouts/dist/index.js"></script>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    uwc-textarea.md { font-family: var(--uwc-font-mono); --uwc-textarea-font-size: .86rem; --uwc-textarea-radius: 0; --uwc-textarea-border: 0; }
+    .book { box-sizing: border-box; width: 340px; aspect-ratio: 148 / 210; padding: 34px 32px; font: 400 11.5px/1.65 Georgia, "Times New Roman", serif; position: relative; overflow: hidden; }
+    .book h2 { font: 700 19px/1.2 Georgia, serif; margin: 0 0 10px; }
+    .book h3 { font: 700 13px Georgia, serif; margin: 14px 0 4px; }
+    .book p { margin: 0 0 8px; text-align: justify; }
+    .book .callout { border-left: 3px solid var(--uwc-color-primary); background: #f1f2ff; padding: 7px 10px; border-radius: 0 6px 6px 0; margin: 10px 0; font-style: italic; }
+    .book .folio { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 9px; color: #8a8fa8; }
+    .cover { background: linear-gradient(160deg, var(--uwc-color-primary), #1b1e3a 78%); color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
+    .cover h2 { font-size: 30px; color: #fff; }
+    .cover small { letter-spacing: .18em; text-transform: uppercase; opacity: .75; font: 600 9px var(--uwc-font-family); }
+  </style>
+</head>
+<body data-module="bookcraft" data-active="editor">
+<div class="shell">
+  <uwc-sidebar>
+    <div slot="start" class="brand">
+      <uwc-icon name="journal-richtext" tile="primary" size="1.2rem"></uwc-icon>
+      <div>BookCraft<small>Markdown Book Studio</small></div>
+    </div>
+    <uwc-flex slot="end" align="center" justify="space-between" gap="sm">
+      <uwc-flex align="center" gap="sm"><uwc-avatar label="RK" size="small"></uwc-avatar><span>Raj K.</span></uwc-flex>
+      <uwc-button data-toggle-scheme variant="secondary" text iconOnly size="small" icon="moon" ariaLabel="Toggle dark mode"></uwc-button>
+    </uwc-flex>
+  </uwc-sidebar>
+
+  <div class="main">
+    <uwc-toolbar aria-label="Document header">
+      <uwc-flex slot="start" align="center" gap="sm">
+        <uwc-button data-toggle-sidebar variant="secondary" text iconOnly size="small" icon="layout-sidebar" ariaLabel="Toggle navigation"></uwc-button>
+        <uwc-breadcrumb id="crumbs" class="hide-sm"></uwc-breadcrumb>
+        <uwc-tag value="Draft" severity="warning" dot rounded></uwc-tag>
+      </uwc-flex>
+      <uwc-selectbutton slot="center" id="mode" label="Document mode" size="small" data-options='[{"label":"Book","value":"book"},{"label":"Question paper","value":"question"},{"label":"Notes","value":"notes"}]' value="book"></uwc-selectbutton>
+      <uwc-flex slot="end" align="center" gap="sm">
+        <uwc-button variant="secondary" text iconOnly size="small" icon="arrow-counterclockwise" ariaLabel="Undo"></uwc-button>
+        <uwc-button variant="secondary" outline size="small" icon="play-circle">Present</uwc-button>
+        <uwc-splitbutton label="Export" icon="download" size="small" data-items='[{"label":"PDF (print)","icon":"file-earmark-pdf","shortcut":"⌘P"},{"label":"HTML","icon":"filetype-html"},{"label":"EPUB","icon":"book"}]'></uwc-splitbutton>
+      </uwc-flex>
+    </uwc-toolbar>
+
+    <div class="content">
+      <uwc-splitter class="flush" state-key="bc-split">
+        <!-- Editor -->
+        <uwc-splitter-panel size="34" min-size="22">
+          <uwc-stack class="fill" gap="none">
+            <uwc-toolbar aria-label="Formatting" style="--uwc-toolbar-radius:0;--uwc-toolbar-border:0;--uwc-toolbar-shadow:none;border-bottom:1px solid var(--uwc-border)">
+              <uwc-flex slot="start" gap="xs">
+                <uwc-button variant="secondary" text iconOnly size="small" icon="type-h1" ariaLabel="Heading"></uwc-button>
+                <uwc-button variant="secondary" text iconOnly size="small" icon="type-bold" ariaLabel="Bold"></uwc-button>
+                <uwc-button variant="secondary" text iconOnly size="small" icon="type-italic" ariaLabel="Italic"></uwc-button>
+                <uwc-button variant="secondary" text iconOnly size="small" icon="table" ariaLabel="Table"></uwc-button>
+                <uwc-button variant="secondary" text iconOnly size="small" icon="image" ariaLabel="Image"></uwc-button>
+              </uwc-flex>
+              <uwc-dropdown slot="end" size="small" style="--uwc-dd-trigger-min-width:7rem" placeholder="Insert" data-options='[{"label":":::cover","value":"cover"},{"label":":::chapter","value":"chapter"},{"label":":::callout","value":"callout"},{"label":":::toc","value":"toc"},{"label":":::two-col","value":"two-col"}]'></uwc-dropdown>
+            </uwc-toolbar>
+            <uwc-textarea class="md" fluid rows="30" resize="none" aria-label="Markdown source" value=":::cover
+# Atlas of Quiet Places
+Field notes on silence, from fjord to desert
+:::
+
+:::chapter
+## Chapter 1 — The Edge of the Map
+
+Every journey begins where the paper ends. The first quiet place
+I found had no name, only a **bearing** and a rumour.
+
+:::callout
+Silence is not the absence of sound — it is the presence of attention.
+:::
+
+### What to bring
+- A notebook that survives rain
+- Patience, in quantity
+:::"></uwc-textarea>
+          </uwc-stack>
+        </uwc-splitter-panel>
+
+        <!-- Live preview -->
+        <uwc-splitter-panel size="38" min-size="25">
+          <div class="pane stage" style="min-height:100%">
+            <uwc-stack gap="lg" align="center">
+              <uwc-flex align="center" gap="sm"><span class="label">Preview</span><uwc-tag value="A5 · 2 pages" severity="secondary" size="small"></uwc-tag></uwc-flex>
+              <div class="sheet book cover"><small>A field guide</small><h2>Atlas of<br>Quiet Places</h2><small>Raj Keshwar</small></div>
+              <div class="sheet book">
+                <h2>1 · The Edge of the Map</h2>
+                <p>Every journey begins where the paper ends. The first quiet place I found had no name, only a <b>bearing</b> and a rumour passed between two fishermen.</p>
+                <div class="callout">Silence is not the absence of sound — it is the presence of attention.</div>
+                <h3>What to bring</h3>
+                <p>A notebook that survives rain. Patience, in quantity. Boots broken in before the trip, never during.</p>
+                <div class="folio">— 2 —</div>
+              </div>
+            </uwc-stack>
+          </div>
+        </uwc-splitter-panel>
+
+        <!-- Inspector -->
+        <uwc-splitter-panel size="28" min-size="20">
+          <div class="pane panel-pad">
+            <uwc-tabs variant="card" value="page" scrollable>
+              <uwc-tab-panel header="Page" value="page" icon="file-earmark-text">
+                <uwc-stack gap="md" style="padding-top:.25rem">
+                  <uwc-dropdown fluid label="Paper size" float-label="over" value="a5" data-options='[{"label":"A5 (book)","value":"a5"},{"label":"A4","value":"a4"},{"label":"Letter","value":"letter"}]'></uwc-dropdown>
+                  <uwc-dropdown fluid label="Margins" float-label="over" value="normal" data-options='[{"label":"Narrow","value":"narrow"},{"label":"Normal","value":"normal"},{"label":"Wide","value":"wide"}]'></uwc-dropdown>
+                  <uwc-slider fluid label="Font size" show-value value-suffix="pt" min="9" max="16" value="11"></uwc-slider>
+                  <uwc-toggleswitch label="Running header" checked fluid></uwc-toggleswitch>
+                  <uwc-toggleswitch label="Page numbers" checked fluid></uwc-toggleswitch>
+                  <uwc-toggleswitch label="Watermark" description="“DRAFT” across every page" fluid></uwc-toggleswitch>
+                </uwc-stack>
+              </uwc-tab-panel>
+              <uwc-tab-panel header="Theme" value="theme" icon="palette">
+                <uwc-grid cols="2" gap="sm" style="padding-top:.25rem">
+                  <uwc-card interactive outline title="Classic" subtitle="Serif · warm"></uwc-card>
+                  <uwc-card interactive outline title="Modern" subtitle="Sans · crisp"></uwc-card>
+                  <uwc-card interactive outline title="Academic" subtitle="Dense · numbered"></uwc-card>
+                  <uwc-card interactive ink title="Midnight" subtitle="Dark cover"></uwc-card>
+                </uwc-grid>
+              </uwc-tab-panel>
+              <uwc-tab-panel header="Export" value="export" icon="box-arrow-up-right">
+                <uwc-stack gap="sm" style="padding-top:.25rem">
+                  <uwc-message severity="info" closable="false">PDF and HTML export run fully in your browser.</uwc-message>
+                  <uwc-button fluid icon="file-earmark-pdf">Print to PDF</uwc-button>
+                  <uwc-button fluid variant="secondary" outline icon="filetype-html">Download HTML</uwc-button>
+                  <uwc-button fluid variant="secondary" outline icon="book">Generate EPUB</uwc-button>
+                </uwc-stack>
+              </uwc-tab-panel>
+            </uwc-tabs>
+          </div>
+        </uwc-splitter-panel>
+      </uwc-splitter>
+    </div>
+
+    <uwc-toolbar class="statusbar" aria-label="Status">
+      <uwc-flex slot="start" gap="lg" align="center"><span>1,284 words</span><span>2 pages</span><span>≈ 6 min read</span></uwc-flex>
+      <uwc-tag slot="end" value="Saved locally" severity="success" dot size="small"></uwc-tag>
+    </uwc-toolbar>
+  </div>
+</div>
+
+<script>
+  window.MODULE_NAV = [
+    { id: 'write', label: 'Write', icon: 'pencil-square', items: [
+      { id: 'editor', label: 'Editor', icon: 'code-square' },
+      { id: 'outline', label: 'Outline', icon: 'list-nested', badge: '6' },
+      { id: 'assets', label: 'Images & assets', icon: 'images' } ] },
+    { id: 'design', label: 'Design', icon: 'palette', items: [
+      { id: 'themes', label: 'Book themes', icon: 'brush' },
+      { id: 'cover', label: 'Cover & header', icon: 'card-image' },
+      { id: 'wm', label: 'Watermark', icon: 'droplet-half' } ] },
+    { id: 'pub', label: 'Publish', icon: 'send', items: [
+      { id: 'exp', label: 'Exports', icon: 'download' },
+      { id: 'ai', label: 'AI writing guide', icon: 'stars' } ] },
+  ];
+</script>
+<script src="shell.js"></script>
+<script>
+  document.getElementById('crumbs').model = [{ label: 'Library' }, { label: 'Atlas of Quiet Places' }];
+</script>
+</body>
+</html>

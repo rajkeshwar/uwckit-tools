@@ -7,6 +7,9 @@ import { rollupPluginHTML as html } from '@web/rollup-plugin-html';
 
 const production = process.env.NODE_ENV === 'production';
 
+// Sub-path hosting: scripts/build-site.mjs sets BASE_PATH=/<tool>/ so hashed assets resolve under it.
+const BASE = process.env.BASE_PATH || '/';
+
 export default {
   // The HTML plugin reads <script type="module" src="/src/main.ts">,
   // bundles it, and rewrites the tag to the hashed output.
@@ -21,7 +24,7 @@ export default {
     }
   },
   plugins: [
-    html({ minify: production }),
+    html({ minify: production, publicPath: BASE, extractAssets: false }),
 
     resolve({
       browser:          true,

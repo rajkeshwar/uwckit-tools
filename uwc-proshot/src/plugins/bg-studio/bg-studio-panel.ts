@@ -73,8 +73,8 @@ export class PsBgStudioPanel extends LitElement {
 
     /* ── Chips ── */
     .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-    .chip-cyan  { background: rgba(34,211,200,0.1); color: var(--ps-accent,#22d3c8); border: 1px solid rgba(34,211,200,0.2); }
-    .chip-amber { background: rgba(245,158,11,0.1); color: var(--ps-amber,#f59e0b);  border: 1px solid rgba(245,158,11,0.2); }
+    .chip-cyan  { background: color-mix(in srgb, var(--uwc-color-primary) 12%, transparent); color: var(--ps-accent,#22d3c8); border: 1px solid color-mix(in srgb, var(--uwc-color-primary) 28%, transparent); }
+    .chip-amber { background: color-mix(in srgb, var(--uwc-color-warning) 14%, transparent); color: var(--ps-amber,#f59e0b);  border: 1px solid color-mix(in srgb, var(--uwc-color-warning) 30%, transparent); }
 
     /* ── Placeholder ── */
     .placeholder {
@@ -111,21 +111,14 @@ export class PsBgStudioPanel extends LitElement {
     .grad-preset:hover, .grad-preset.active { border-color: var(--ps-accent,#22d3c8); }
     .grad-none { background: var(--ps-panel,#1a1e24); display: flex; align-items: center; justify-content: center; font-size: 0.6rem; color: #999; font-weight: 600; }
 
-    /* ── Buttons ── */
-    .btn { display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--ps-radius,6px); font-family: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; letter-spacing: 0.02em; width: 100%; }
-    .btn-primary { background: var(--ps-accent,#22d3c8); color: var(--ps-bg,#0b0d0f); }
-    .btn-primary:hover { background: #1ab8af; }
-    .btn-primary:disabled { background: var(--ps-border2,#2e3440); color: var(--ps-muted,#6b7280); cursor: not-allowed; }
-    .btn-ghost { background: var(--ps-panel,#1a1e24); color: var(--ps-text,#e8eaf0); border: 1px solid var(--ps-border2,#2e3440); font-size: 0.7rem; padding: 0.3rem 0.65rem; }
-    .btn-ghost:hover { border-color: var(--ps-accent,#22d3c8); color: var(--ps-accent,#22d3c8); }
-    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-green { background: var(--ps-green,#22c55e); color: #000; }
-    .btn-green:hover { background: #16a34a; }
-    .btn-green:disabled { background: var(--ps-border2,#2e3440); color: var(--ps-muted,#6b7280); cursor: not-allowed; }
-    .btn-row { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+
 
     /* ── Dim label ── */
     .dim-label { font-size: 0.68rem; color: var(--ps-muted,#6b7280); }
+
+    .btn-row { display: flex; gap: .5rem; margin-top: .5rem; }
+    .btn-row uwc-button { flex: 1; }
+    .section > uwc-button + ps-progress-bar { margin-top: .75rem; }
 
     @media (max-width: 767px) {
       .split { display: flex; flex-direction: column; height: auto; }
@@ -199,9 +192,7 @@ export class PsBgStudioPanel extends LitElement {
           </div>
 
           <div class="section">
-            <button class="btn btn-primary" ?disabled=${!this._hasSource} @click=${this._process}>
-              ✦ Remove Background (AI)
-            </button>
+            <uwc-button fluid variant="primary" icon="stars" ?disabled=${!this._hasSource} @click=${this._process}>Remove Background (AI)</uwc-button>
             <ps-progress-bar
               .value=${this._progress}
               .message=${this._progMsg}
@@ -210,16 +201,10 @@ export class PsBgStudioPanel extends LitElement {
           </div>
 
           <div class="section">
-            <button class="btn btn-green" ?disabled=${!this._hasResult} @click=${this._download}>
-              ↓ Download PNG
-            </button>
+            <uwc-button fluid variant="success" icon="download" ?disabled=${!this._hasResult} @click=${this._download}>Download PNG</uwc-button>
             <div class="btn-row">
-              <button class="btn btn-ghost" ?disabled=${!this._hasResult} @click=${this._sendToCrop}>
-                → Smart Crop
-              </button>
-              <button class="btn btn-ghost" ?disabled=${!this._hasResult} @click=${this._sendToEnhance}>
-                → Enhance
-              </button>
+              <uwc-button fluid variant="secondary" outline size="small" icon="arrow-right" ?disabled=${!this._hasResult} @click=${this._sendToCrop}>Smart Crop</uwc-button>
+              <uwc-button fluid variant="secondary" outline size="small" icon="arrow-right" ?disabled=${!this._hasResult} @click=${this._sendToEnhance}>Enhance</uwc-button>
             </div>
           </div>
         </ps-collapsible-sidebar>

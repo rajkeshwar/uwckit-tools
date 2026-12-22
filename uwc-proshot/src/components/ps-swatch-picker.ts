@@ -15,85 +15,39 @@ export class PsSwatchPicker extends LitElement {
 
   static styles = css`
     :host { display: block; }
-
-    .swatches {
-      display: flex;
-      gap: 0.4rem;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .swatches { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; }
     .swatch {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      cursor: pointer;
-      border: 2px solid transparent;
-      transition: transform 0.15s, border-color 0.15s;
-      flex-shrink: 0;
+      all: unset; box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+      border: 2px solid var(--uwc-surface); box-shadow: 0 0 0 1px var(--uwc-border);
+      transition: transform .15s, box-shadow .15s;
     }
-    .swatch:hover { transform: scale(1.2); }
-    .swatch.active {
-      border-color: var(--ps-accent, #22d3c8);
-      transform: scale(1.1);
-    }
-    .swatch.transp {
-      background-image: repeating-conic-gradient(#444 0% 25%, #222 0% 50%);
-      background-size: 10px 10px;
-    }
-    .custom-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 1.5px dashed var(--ps-muted, #6b7280);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.8rem;
-      position: relative;
-      overflow: hidden;
-      background: none;
-    }
-    .custom-btn input {
-      position: absolute;
-      opacity: 0;
-      inset: 0;
-      cursor: pointer;
-      padding: 0;
-      border: 0;
-      width: 100%;
-      height: 100%;
-    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch:focus-visible { outline: 2px solid var(--uwc-color-primary); outline-offset: 2px; }
+    .swatch.active { box-shadow: 0 0 0 2px var(--uwc-color-primary); }
+    uwc-colorpicker { --uwc-colorpicker-swatch-size: 26px; --uwc-colorpicker-swatch-radius: 50%; }
+    .swatch.transp { background-image: repeating-conic-gradient(#c9ccd9 0% 25%, #fff 0% 50%); background-size: 10px 10px; }
   `;
 
   render() {
     return html`
-      <div class="swatches">
+      <div class="swatches" role="group" aria-label="Colour">
         ${this.swatches.map(sw => html`
-          <div
+          <button type="button"
             class="swatch ${sw.transparent ? 'transp' : ''} ${this.value === sw.color ? 'active' : ''}"
             style=${sw.transparent ? '' : `background:${sw.color}`}
-            title=${sw.label ?? sw.color}
-            @click=${() => this._select(sw.color)}
-          ></div>
+            title=${sw.label ?? sw.color} aria-label=${sw.label ?? sw.color}
+            aria-pressed=${this.value === sw.color}
+            @click=${() => this._select(sw.color)}></button>
         `)}
         ${this.showCustom ? html`
-          <div class="custom-btn" title="Custom color">
-            🎨
-            <input type="color" .value=${this.value} @input=${this._onCustom} />
-          </div>
+          <uwc-colorpicker format="hex" .value=${/^#/.test(this.value) ? this.value : '#ffffff'}
+            @uwc-change=${(e: CustomEvent<{ value: string }>) => { this.value = e.detail.value; this._emit(e.detail.value); }}></uwc-colorpicker>
         ` : ''}
       </div>
     `;
   }
 
   private _select(color: string) {
-    this.value = color;
-    this._emit(color);
-  }
-
-  private _onCustom(e: Event) {
-    const color = (e.target as HTMLInputElement).value;
     this.value = color;
     this._emit(color);
   }

@@ -8,7 +8,7 @@ import '../../../ui/index.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
-  id: 'ai-ocr', name: 'OCR + AI Clean', icon: 'ocr', tag: 'uwc-plugin-ocr',
+  id: 'ai-ocr', name: 'OCR + AI Clean', icon: 'upc-scan', tag: 'uwc-plugin-ocr',
   description: 'Tesseract WASM OCR for scanned documents, then AI fixes errors and restores structure.',
   category: 'ai', order: 3, badge: 'WASM',
 };
@@ -35,30 +35,14 @@ export class UwcPluginOcr extends LitElement {
     .form-row  { max-width: 600px; display: flex; flex-direction: column; gap: var(--uwc-space-4); }
     .drop-wrap { max-width: 600px; }
     .lang-row  { display: flex; flex-direction: column; gap: var(--uwc-space-1); }
-    .lang-label { font-size: var(--uwc-text-sm); font-weight: var(--uwc-weight-medium); color: var(--uwc-text-secondary); }
-    select {
-      height: var(--uwc-btn-height-md); padding: 0 var(--uwc-space-3);
-      border: 1.5px solid var(--uwc-border); border-radius: var(--uwc-radius-md);
-      background-color: var(--uwc-surface); color: var(--uwc-text-primary);
-      font-family: var(--uwc-font); font-size: var(--uwc-text-sm); cursor: pointer;
-      max-width: 220px;
-    }
-    select:focus { outline: none; border-color: var(--uwc-color-primary); }
-    .actions     { margin-top: var(--uwc-space-4); display: flex; gap: var(--uwc-space-3); flex-wrap: wrap; }
-    .output-area {
-      margin-top: var(--uwc-space-5); padding: var(--uwc-space-4);
-      background: var(--uwc-surface); border: 1px solid var(--uwc-border);
-      border-radius: var(--uwc-radius-lg); font-size: var(--uwc-text-sm);
-      font-family: var(--uwc-font-mono); line-height: 1.65; white-space: pre-wrap;
-      max-width: 780px; max-height: 380px; overflow-y: auto; color: var(--uwc-text-primary);
-    }
-    .output-area.streaming { border-color: var(--uwc-color-ai); background: var(--uwc-color-ai-light); }
+    .lang-label { font-size: var(--ps-text-sm); font-weight: var(--ps-weight-medium); color: var(--uwc-text-secondary); }
+    .output-area.streaming { border-color: var(--ps-ai); background: var(--ps-ai-soft); }
     .output-area::-webkit-scrollbar { width: 5px; }
-    .output-area::-webkit-scrollbar-thumb { background: var(--uwc-border-strong); border-radius: 3px; }
-    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--uwc-color-ai); }
+    .output-area::-webkit-scrollbar-thumb { background: var(--ps-border-strong); border-radius: 3px; }
+    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--ps-ai); }
     @keyframes blink { 50% { opacity: 0; } }
-    .status { margin-top: var(--uwc-space-3); font-size: var(--uwc-text-sm); color: var(--uwc-text-tertiary); }
-    .wasm-note { max-width: 600px; margin-top: var(--uwc-space-3); padding: var(--uwc-space-3) var(--uwc-space-4); background: #dbeafe; border-radius: var(--uwc-radius-md); font-size: var(--uwc-text-xs); color: #1e40af; }
+    .status { margin-top: var(--uwc-space-3); font-size: var(--ps-text-sm); color: var(--uwc-text-muted); }
+    .wasm-note { max-width: 600px; margin-top: var(--uwc-space-3); padding: var(--uwc-space-3) var(--uwc-space-4); background: #dbeafe; border-radius: var(--uwc-radius-md); font-size: var(--ps-text-xs); color: #1e40af; }
     uwc-progress { max-width: 600px; display: block; margin-top: var(--uwc-space-4); }
   `;
 
@@ -80,18 +64,17 @@ export class UwcPluginOcr extends LitElement {
 
       <div class="form-row">
         <div class="drop-wrap">
-          <uwc-file-drop accept=".pdf,image/png,image/jpeg,image/webp"
+          <ps-file-drop accept=".pdf,image/png,image/jpeg,image/webp"
             label="Drop a scanned PDF or image"
             hint="PDF (first page rendered), PNG, JPG, WebP"
             @files-selected="${(e: CustomEvent) => { this._file = (e.detail as File[])[0] ?? null; this._ocrText = ''; this._output = ''; this._docxBlob = null; }}">
-          </uwc-file-drop>
+          </ps-file-drop>
         </div>
 
         <div class="lang-row">
           <div class="lang-label">OCR Language</div>
-          <select @change="${(e: Event) => this._lang = (e.target as HTMLSelectElement).value}">
-            ${LANGS.map(l => html`<option value="${l.value}" ?selected="${l.value === this._lang}">${l.label}</option>`)}
-          </select>
+          <uwc-dropdown fluid filter .options="${LANGS.map(l => ({ label: l.label, value: l.value }))}" .value="${this._lang}"
+            @uwc-change="${(e: CustomEvent) => this._lang = e.detail.value}"></uwc-dropdown>
         </div>
       </div>
 
@@ -99,21 +82,18 @@ export class UwcPluginOcr extends LitElement {
         ⚡ OCR runs via <strong>Tesseract.js WebAssembly</strong> — first run downloads ~8 MB language model, then it's cached offline.
       </div>
 
-      ${this._busy ? html`<uwc-progress .value="${this._progress}" .max="${100}" indeterminate="${this._progress === 0}" status="${this._status}"></uwc-progress>` : ''}
+      ${this._busy ? html`<ps-progress .value="${this._progress}" .max="${100}" indeterminate="${this._progress === 0}" status="${this._status}"></ps-progress>` : ''}
       ${this._status && !this._busy ? html`<div class="status">${this._status}</div>` : ''}
 
       <div class="actions">
-        <uwc-button variant="primary" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}" @click="${this._runOcr}">
-          <uwc-icon name="ocr" slot="icon" size="16"></uwc-icon>
+        <uwc-button variant="primary" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}" @click="${this._runOcr}" icon="upc-scan">
           Run OCR (WASM)
         </uwc-button>
         ${hasOcr ? html`
-          <uwc-button variant="ai" ?disabled="${this._busy}" @click="${this._aiClean}">
-            <uwc-icon name="sparkles" slot="icon" size="16"></uwc-icon>
+          <uwc-button variant="help" ?disabled="${this._busy}" @click="${this._aiClean}" icon="stars">
             AI Clean & Format
           </uwc-button>
-          <uwc-button variant="secondary" @click="${this._downloadDocx}">
-            <uwc-icon name="download" slot="icon" size="16"></uwc-icon>
+          <uwc-button variant="secondary" @click="${this._downloadDocx}" icon="download">
             Export DOCX
           </uwc-button>` : ''}
       </div>
