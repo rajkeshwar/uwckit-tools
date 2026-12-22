@@ -11,7 +11,7 @@ import '../../ui/index.js';
 const RENDER_SCALE = 1.5;
 
 const META: PluginMeta = {
-  id: 'sign-annotate', name: 'Sign & Annotate', icon: 'sign', tag: 'uwc-plugin-sign',
+  id: 'sign-annotate', name: 'Sign & Annotate', icon: 'pen', tag: 'uwc-plugin-sign',
   description: 'Add signatures, text, shapes and highlights directly on a PDF.',
   category: 'pdf', order: 5,
 };
@@ -21,6 +21,13 @@ PluginRegistry.instance.register(new SignPlugin());
 type ToolId = 'select' | 'pen' | 'highlight' | 'highlight-brush' | 'text' | 'signature'
              | 'rect' | 'ellipse' | 'line' | 'arrow';
 
+const FONTS = ['Arial, sans-serif', 'Georgia, serif', 'Courier New, monospace', 'Times New Roman, serif', 'Verdana, sans-serif'];
+const SIG_STYLES = [
+  { label: 'Cursive script', value: 'italic 32px Georgia,serif' },
+  { label: 'Typewriter', value: '32px Courier New,monospace' },
+  { label: 'Bold print', value: 'bold 30px Arial,sans-serif' },
+  { label: 'Formal italic', value: 'italic bold 30px Times New Roman,serif' },
+];
 const HL_PRESETS = ['#FFFF00','#90EE90','#FFA500','#FFB6C1','#ADD8E6','#E6BBFF'];
 
 function nanoid() { return Math.random().toString(36).slice(2, 9); }
@@ -33,7 +40,7 @@ export class UwcPluginSign extends LitElement {
 
     /* ── Upload ── */
     .upload-wrap { max-width: 600px; }
-    .file-info   { font-size: var(--uwc-text-sm); color: var(--uwc-text-secondary); margin-top: 6px; }
+    .file-info   { font-size: var(--ps-text-sm); color: var(--uwc-text-secondary); margin-top: 6px; }
 
     /* ── Editor ── */
     .editor { width: fit-content; max-width: 100%; margin-top: var(--uwc-space-4); display: flex; flex-direction: column; gap: var(--uwc-space-2); }
@@ -47,35 +54,31 @@ export class UwcPluginSign extends LitElement {
     }
     .tb-sep   { width: 1px; height: 24px; background: var(--uwc-border); margin: 0 4px; flex-shrink: 0; }
     .tb-group { display: flex; align-items: center; gap: 2px; }
-    .tb-btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; border: 1.5px solid transparent;
-      background: transparent; border-radius: var(--uwc-radius-md);
-      cursor: pointer; color: var(--uwc-text-secondary);
-      transition: background var(--uwc-duration-fast), color var(--uwc-duration-fast);
-      font-size: 15px; flex-shrink: 0;
+    .tb-drop { position: relative; display: flex; align-items: center; }
+    .tb-caret { --uwc-btn-padding-x: .1rem; margin-left: -.35rem; }
+    .tb-wrap { flex-wrap: wrap; gap: 4px; }
+    .tb-pop {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 200; min-width: 160px;
+      background: var(--uwc-surface); border: 1px solid var(--uwc-border); border-radius: var(--uwc-radius-lg);
+      padding: 8px; box-shadow: var(--uwc-shadow-lg); display: flex; flex-direction: column; gap: 2px;
     }
-    .tb-btn:hover  { background: var(--uwc-surface-hover); color: var(--uwc-text-primary); }
-    .tb-btn.active { background: var(--uwc-color-primary); color: #fff; border-color: var(--uwc-color-primary); }
-    .tb-btn.danger:hover { background: #fee2e2; color: var(--uwc-color-danger); }
-    .tb-select {
-      height: 28px; padding: 0 6px; font-size: 12px;
-      border: 1.5px solid var(--uwc-border); border-radius: var(--uwc-radius-sm);
-      background: var(--uwc-surface); color: var(--uwc-text-primary); cursor: pointer;
-    }
+    .tb-pop-row { flex-direction: row; min-width: 0; }
+    .pop-h { font-size: 10px; font-weight: 700; color: var(--uwc-text-muted); text-transform: uppercase; letter-spacing: .5px; margin: 2px 0 4px; }
+    .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+    .stroke { width: 110px; }
 
     /* ── Hint bar ── */
     .hint-bar {
       padding: var(--uwc-space-2) var(--uwc-space-4);
       background: #fef3c7; border: 1px solid #f59e0b;
-      border-radius: var(--uwc-radius-md); font-size: var(--uwc-text-sm);
+      border-radius: var(--uwc-radius-md); font-size: var(--ps-text-sm);
       display: flex; align-items: center; gap: var(--uwc-space-3);
     }
 
     /* ── Page nav ── */
     .page-nav {
       display: flex; align-items: center; gap: var(--uwc-space-3);
-      font-size: var(--uwc-text-sm); font-weight: var(--uwc-weight-medium);
+      font-size: var(--ps-text-sm); font-weight: var(--ps-weight-medium);
     }
 
     /* ── Canvas ── */
@@ -111,62 +114,28 @@ export class UwcPluginSign extends LitElement {
     .color-swatch {
       width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
       border: 2px solid transparent; flex-shrink: 0;
-      transition: transform var(--uwc-duration-fast);
+      transition: transform var(--ps-duration-fast);
     }
     .color-swatch:hover { transform: scale(1.2); border-color: var(--uwc-text-secondary); }
-    .color-swatch.active { border-color: var(--uwc-text-primary); box-shadow: 0 0 0 2px #fff inset; }
+    .color-swatch.active { border-color: var(--uwc-text); box-shadow: 0 0 0 2px #fff inset; }
 
     /* ── Signature modal ── */
-    .sig-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,.5);
-      z-index: 400; display: flex; align-items: center; justify-content: center; padding: 16px;
-    }
-    .sig-modal {
-      background: var(--uwc-surface); border-radius: var(--uwc-radius-xl);
-      width: 520px; max-width: 95vw; box-shadow: var(--uwc-shadow-xl);
-      padding: 24px; display: flex; flex-direction: column; gap: 16px;
-    }
-    .sig-modal-title { font-size: 16px; font-weight: 600; }
-    .sig-tabs { display: flex; border-bottom: 2px solid var(--uwc-border); }
-    .sig-tab  {
-      padding: 6px 16px; font-size: 13px; cursor: pointer;
-      border: none; background: none; color: var(--uwc-text-secondary);
-      font-weight: var(--uwc-weight-medium);
-      border-bottom: 2px solid transparent; margin-bottom: -2px;
-      transition: color var(--uwc-duration-fast);
-    }
-    .sig-tab.active { color: var(--uwc-color-primary); border-bottom-color: var(--uwc-color-primary); font-weight: var(--uwc-weight-semibold); }
     .draw-cv {
-      border: 1.5px dashed var(--uwc-border-strong); border-radius: var(--uwc-radius-md);
-      display: block; cursor: crosshair; background: var(--uwc-bg-subtle);
+      border: 1.5px dashed var(--ps-border-strong); border-radius: var(--uwc-radius-md);
+      display: block; cursor: crosshair; background: var(--uwc-surface-sunken);
       touch-action: none; width: 100%; height: 130px;
     }
     .draw-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
-    .type-input {
-      width: 100%; padding: 10px; font-size: 26px;
-      border: 1.5px solid var(--uwc-border); border-radius: var(--uwc-radius-md);
-      font-family: Georgia, serif; text-align: center;
-      background: var(--uwc-surface); color: var(--uwc-text-primary);
-    }
     .preview-cv {
       width: 100%; height: 70px; display: block; margin-top: 8px;
       border: 1px solid var(--uwc-border); border-radius: var(--uwc-radius-md);
       background: var(--uwc-surface);
     }
-    .upload-zone {
-      border: 2px dashed var(--uwc-border-strong); border-radius: var(--uwc-radius-lg);
-      padding: 20px; text-align: center; cursor: pointer;
-      font-size: 13px; color: var(--uwc-text-secondary);
-      background: var(--uwc-bg-subtle); position: relative;
-    }
-    .upload-zone:hover { border-color: var(--uwc-color-primary); background: var(--uwc-color-primary-light); }
-    .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .upload-preview-cv {
       width: 100%; height: 90px; display: none; margin-top: 8px;
       border: 1px solid var(--uwc-border); border-radius: var(--uwc-radius-md);
       background: var(--uwc-surface);
     }
-    .sig-footer { display: flex; gap: 10px; justify-content: flex-end; }
 
     .actions-row { margin-top: var(--uwc-space-4); display: flex; gap: var(--uwc-space-3); flex-wrap: wrap; }
   `;
@@ -194,7 +163,9 @@ export class UwcPluginSign extends LitElement {
   @state() private _textPortalOpen = false;
   @state() private _showHlDrop   = false;
   @state() private _showShapesDrop = false;
-  @state() private _curShapeIcon = '□';
+  @state() private _curShapeIcon = 'square';
+  @state() private _sigFont = SIG_STYLES[0]!.value;
+  @state() private _sigName = '';
   @state() private _curShapeTool: 'rect' | 'ellipse' | 'line' | 'arrow' = 'rect';
   @state() private _uploadSigUrl: string | null = null;
 
@@ -650,17 +621,34 @@ export class UwcPluginSign extends LitElement {
     if (this._overCv) this._overCv.style.cursor = 'copy';
   }
 
+  private _loadSigImage(f?: File): void {
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = (ev) => {
+      this._uploadSigUrl = ev.target!.result as string;
+      const img = new Image();
+      img.onload = () => {
+        if (!this._upCv) return;
+        this._upCv.style.display = 'block';
+        const ctx = this._upCv.getContext('2d')!;
+        ctx.clearRect(0, 0, this._upCv.width, this._upCv.height);
+        const sc = Math.min(this._upCv.width / img.width, this._upCv.height / img.height, 1);
+        ctx.drawImage(img, (this._upCv.width - img.width * sc) / 2, (this._upCv.height - img.height * sc) / 2, img.width * sc, img.height * sc);
+      };
+      img.src = this._uploadSigUrl!;
+    };
+    r.readAsDataURL(f);
+  }
+
   private _updateTypePreview(): void {
     if (!this._prevCv) return;
     const ctx = this._prevCv.getContext('2d')!;
     ctx.clearRect(0, 0, this._prevCv.width, this._prevCv.height);
-    const inp  = this.shadowRoot?.querySelector('.type-input') as HTMLInputElement;
-    const sel  = this.shadowRoot?.querySelector('.sig-font-sel') as HTMLSelectElement;
-    ctx.font         = sel?.value || 'italic 32px Georgia,serif';
+    ctx.font         = this._sigFont || 'italic 32px Georgia,serif';
     ctx.fillStyle    = '#1a3080';
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(inp?.value || 'Your Signature', this._prevCv.width/2, this._prevCv.height/2);
+    ctx.fillText(this._sigName || 'Your Signature', this._prevCv.width/2, this._prevCv.height/2);
   }
 
   private _initDrawCanvas(): void {
@@ -746,13 +734,16 @@ export class UwcPluginSign extends LitElement {
   // ── Render ───────────────────────────────────────────────────
   render() {
     const T  = (t: ToolId) => this._activeTool === t;
-    const shapeIcons: Record<string,string> = { rect:'□', ellipse:'○', line:'╱', arrow:'→' };
+    const shapeIcons: Record<string, string> = { rect: 'square', ellipse: 'circle', line: 'slash-lg', arrow: 'arrow-right' };
+    const tb = (icon: string, title: string, active: boolean, onClick: () => void) => html`
+      <uwc-button iconOnly size="small" variant="${active ? 'primary' : 'secondary'}" ?soft="${active}" ?text="${!active}"
+        icon="${icon}" ariaLabel="${title}" title="${title}" @click="${onClick}"></uwc-button>`;
 
     return html`
       <div class="upload-wrap">
-        <uwc-file-drop accept=".pdf" label="Drop PDF or click to upload"
+        <ps-file-drop accept=".pdf" label="Drop PDF or click to upload"
           @files-selected="${(e: CustomEvent) => this._loadFile(e.detail as File[])}">
-        </uwc-file-drop>
+        </ps-file-drop>
       </div>
       ${this._status ? html`<div class="file-info">${this._status}</div>` : ''}
 
@@ -766,103 +757,78 @@ export class UwcPluginSign extends LitElement {
           }
         }}">
           <div class="tb-group">
-
-            <!-- Select -->
-            <button class="tb-btn ${T('select')?'active':''}" title="Select & Move" @click="${()=>this._setTool('select')}">
-              <uwc-icon name="select" size="16"></uwc-icon>
-            </button>
-
-            <!-- Pen -->
-            <button class="tb-btn ${T('pen')?'active':''}" title="Freehand pen" @click="${()=>this._setTool('pen')}">
-              <uwc-icon name="pen" size="16"></uwc-icon>
-            </button>
+            ${tb('cursor', 'Select & move', T('select'), () => this._setTool('select'))}
+            ${tb('pencil', 'Freehand pen', T('pen'), () => this._setTool('pen'))}
 
             <!-- Highlight split-button -->
-            <div class="tb-drop" style="position:relative;display:flex">
-              <button class="tb-btn ${(T('highlight')||T('highlight-brush'))?'active':''}" title="Highlight"
-                @click="${()=>this._setTool(T('highlight-brush')?'highlight-brush':'highlight')}">
-                <span style="display:inline-block;width:14px;height:9px;border-radius:2px;background:${this._hlColor};border:1px solid rgba(0,0,0,.2)"></span>
-              </button>
-              <button class="tb-btn" style="width:16px;min-width:16px;font-size:10px;padding:0"
-                @click="${(e:Event)=>{e.stopPropagation();this._showHlDrop=!this._showHlDrop;this._showShapesDrop=false;}}">▾</button>
+            <div class="tb-drop">
+              ${tb('highlighter', 'Highlight', T('highlight') || T('highlight-brush'),
+                   () => this._setTool(T('highlight-brush') ? 'highlight-brush' : 'highlight'))}
+              <uwc-button class="tb-caret" iconOnly text size="small" variant="secondary" icon="chevron-down" ariaLabel="Highlight options"
+                @click="${(e: Event) => { e.stopPropagation(); this._showHlDrop = !this._showHlDrop; this._showShapesDrop = false; }}"></uwc-button>
               ${this._showHlDrop ? html`
-              <div style="position:absolute;top:calc(100% + 4px);left:0;z-index:200;background:var(--uwc-surface);border:1px solid var(--uwc-border);border-radius:var(--uwc-radius-lg);padding:10px;box-shadow:var(--uwc-shadow-lg);min-width:140px">
-                <div style="font-size:10px;font-weight:700;color:var(--uwc-text-tertiary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Style</div>
-                <button style="all:unset;display:block;width:100%;padding:5px 8px;font-size:12px;cursor:pointer;border-radius:4px;${T('highlight')?'background:var(--uwc-color-primary-light);color:var(--uwc-color-primary)':''}"
-                  @click="${()=>{this._setTool('highlight');this._showHlDrop=false;}}">▭ Rectangle</button>
-                <button style="all:unset;display:block;width:100%;padding:5px 8px;font-size:12px;cursor:pointer;border-radius:4px;${T('highlight-brush')?'background:var(--uwc-color-primary-light);color:var(--uwc-color-primary)':''}"
-                  @click="${()=>{this._setTool('highlight-brush');this._showHlDrop=false;}}">🖌 Brush</button>
-                <div style="font-size:10px;font-weight:700;color:var(--uwc-text-tertiary);text-transform:uppercase;letter-spacing:.5px;margin:8px 0 6px">Color</div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <div class="tb-pop">
+                <div class="pop-h">Style</div>
+                <uwc-button fluid size="small" text variant="${T('highlight') ? 'primary' : 'secondary'}" icon="square" label="Rectangle"
+                  @click="${() => { this._setTool('highlight'); this._showHlDrop = false; }}"></uwc-button>
+                <uwc-button fluid size="small" text variant="${T('highlight-brush') ? 'primary' : 'secondary'}" icon="brush" label="Brush"
+                  @click="${() => { this._setTool('highlight-brush'); this._showHlDrop = false; }}"></uwc-button>
+                <div class="pop-h" style="margin-top:8px">Colour</div>
+                <div class="swatches">
                   ${HL_PRESETS.map(c => html`
-                    <span class="color-swatch ${this._hlColor===c?'active':''}" style="background:${c}"
-                      @click="${()=>{this._hlColor=c;}}"></span>`)}
+                    <span class="color-swatch ${this._hlColor === c ? 'active' : ''}" style="background:${c}"
+                      @click="${() => { this._hlColor = c; }}"></span>`)}
                 </div>
               </div>` : ''}
             </div>
 
-            <!-- Text -->
-            <button class="tb-btn ${T('text')?'active':''}" title="Add text" @click="${()=>this._setTool('text')}">
-              <uwc-icon name="text-add" size="16"></uwc-icon>
-            </button>
-
-            <!-- Signature -->
-            <button class="tb-btn ${T('signature')?'active':''}" title="Add signature"
-              @click="${()=>{this._sigModalOpen=true;this._sigTab='draw';requestAnimationFrame(()=>this._initDrawCanvas());}}">
-              <uwc-icon name="signature" size="16"></uwc-icon>
-            </button>
+            ${tb('type', 'Add text', T('text'), () => this._setTool('text'))}
+            ${tb('vector-pen', 'Add signature', T('signature'),
+                 () => { this._sigModalOpen = true; this._sigTab = 'draw'; requestAnimationFrame(() => this._initDrawCanvas()); })}
 
             <!-- Shapes split-button -->
-            <div class="tb-drop" style="position:relative;display:flex">
-              <button class="tb-btn ${['rect','ellipse','line','arrow'].includes(this._activeTool)?'active':''}" title="Shape"
-                @click="${()=>this._setTool(this._curShapeTool)}" style="font-size:16px">${this._curShapeIcon}</button>
-              <button class="tb-btn" style="width:16px;min-width:16px;font-size:10px;padding:0"
-                @click="${(e:Event)=>{e.stopPropagation();this._showShapesDrop=!this._showShapesDrop;this._showHlDrop=false;}}">▾</button>
+            <div class="tb-drop">
+              ${tb(this._curShapeIcon, 'Shape', ['rect', 'ellipse', 'line', 'arrow'].includes(this._activeTool),
+                   () => this._setTool(this._curShapeTool))}
+              <uwc-button class="tb-caret" iconOnly text size="small" variant="secondary" icon="chevron-down" ariaLabel="Shape options"
+                @click="${(e: Event) => { e.stopPropagation(); this._showShapesDrop = !this._showShapesDrop; this._showHlDrop = false; }}"></uwc-button>
               ${this._showShapesDrop ? html`
-              <div style="position:absolute;top:calc(100% + 4px);left:0;z-index:200;background:var(--uwc-surface);border:1px solid var(--uwc-border);border-radius:var(--uwc-radius-lg);padding:6px;box-shadow:var(--uwc-shadow-lg);display:flex;gap:4px">
-                ${Object.entries(shapeIcons).map(([t,icon]) => html`
-                  <button class="tb-btn" style="font-size:18px" title="${t}"
-                    @click="${()=>{this._curShapeTool=t as any;this._curShapeIcon=icon;this._setTool(t as ToolId);this._showShapesDrop=false;}}">${icon}</button>`)}
+              <div class="tb-pop tb-pop-row">
+                ${Object.entries(shapeIcons).map(([t, icon]) => html`
+                  <uwc-button iconOnly text size="small" variant="secondary" icon="${icon}" ariaLabel="${t}" title="${t}"
+                    @click="${() => { this._curShapeTool = t as any; this._curShapeIcon = icon; this._setTool(t as ToolId); this._showShapesDrop = false; }}"></uwc-button>`)}
               </div>` : ''}
             </div>
           </div>
 
           <div class="tb-sep"></div>
 
-          <!-- Color + stroke -->
+          <!-- Colour + stroke -->
           <div class="tb-group">
-            <input type="color" .value="${this._color}" title="Color"
-              style="width:28px;height:28px;border:1px solid var(--uwc-border);border-radius:4px;cursor:pointer;padding:1px"
-              @input="${(e:Event)=>this._color=(e.target as HTMLInputElement).value}">
-            <input type="range" min="1" max="20" .value="${String(this._strokeSize)}" title="Stroke size"
-              style="width:64px;accent-color:var(--uwc-color-primary)"
-              @input="${(e:Event)=>this._strokeSize=parseInt((e.target as HTMLInputElement).value)}">
-            <span style="font-size:11px;color:var(--uwc-text-tertiary);min-width:18px;text-align:right">${this._strokeSize}</span>
+            <uwc-colorpicker .value="${this._color}" format="hex"
+              @uwc-change="${(e: CustomEvent) => { this._color = e.detail.value; }}"></uwc-colorpicker>
+            <uwc-slider class="stroke" min="1" max="20" .value="${this._strokeSize}" valueSuffix="px" title="Stroke size" aria-label="Stroke size"
+              @uwc-change="${(e: CustomEvent) => { this._strokeSize = e.detail.value; }}"></uwc-slider>
           </div>
 
           <!-- Text controls (only when text tool active) -->
           ${T('text') ? html`
           <div class="tb-sep"></div>
-          <div class="tb-group" style="gap:4px;flex-wrap:wrap">
-            <select class="tb-select" title="Font family"
-              @change="${(e:Event)=>this._fontFamily=(e.target as HTMLSelectElement).value}">
-              <option>Arial, sans-serif</option><option>Georgia, serif</option>
-              <option>Courier New, monospace</option><option>Times New Roman, serif</option>
-              <option>Verdana, sans-serif</option>
-            </select>
-            <select class="tb-select" title="Font size" .value="${String(this._fontSize)}"
-              @change="${(e:Event)=>this._fontSize=parseInt((e.target as HTMLSelectElement).value)}">
-              ${[10,12,14,16,18,20,24,28,32,36,48,64].map(s=>html`<option ?selected="${s===this._fontSize}" value="${s}">${s}</option>`)}
-            </select>
-            <button class="tb-btn ${this._bold?'active':''}" @click="${()=>this._bold=!this._bold}" title="Bold"><b>B</b></button>
-            <button class="tb-btn ${this._italic?'active':''}" @click="${()=>this._italic=!this._italic}" title="Italic"><i>I</i></button>
+          <div class="tb-group tb-wrap">
+            <uwc-dropdown size="small" .options="${FONTS.map(f => ({ label: f.split(',')[0], value: f }))}" .value="${this._fontFamily}"
+              @uwc-change="${(e: CustomEvent) => { this._fontFamily = e.detail.value; }}"></uwc-dropdown>
+            <uwc-dropdown size="small" .options="${[10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64].map(n => ({ label: String(n), value: n }))}" .value="${this._fontSize}"
+              @uwc-change="${(e: CustomEvent) => { this._fontSize = Number(e.detail.value); }}"></uwc-dropdown>
+            ${tb('type-bold', 'Bold', this._bold, () => { this._bold = !this._bold; })}
+            ${tb('type-italic', 'Italic', this._italic, () => { this._italic = !this._italic; })}
           </div>` : ''}
 
           <div class="tb-sep"></div>
 
           <div class="tb-group">
-            <button class="tb-btn" title="Undo" @click="${this._undo}"><uwc-icon name="undo" size="16"></uwc-icon></button>
-            <button class="tb-btn danger" title="Clear page" @click="${this._clearPage}"><uwc-icon name="trash" size="16"></uwc-icon></button>
+            ${tb('arrow-counterclockwise', 'Undo', false, () => this._undo())}
+            <uwc-button iconOnly text size="small" variant="danger" icon="trash" ariaLabel="Clear page" title="Clear page"
+              @click="${() => this._clearPage()}"></uwc-button>
           </div>
         </div>
 
@@ -876,10 +842,10 @@ export class UwcPluginSign extends LitElement {
 
         <!-- Page nav -->
         <div class="page-nav">
-          <uwc-button size="sm" variant="secondary" ?disabled="${this._currentPage<=1}"
+          <uwc-button size="small" variant="secondary" ?disabled="${this._currentPage<=1}"
             @click="${async()=>{this._currentPage--;await this.updateComplete;await this._renderPage(this._currentPage);}}">← Prev</uwc-button>
           <span>Page ${this._currentPage} of ${this._totalPages}</span>
-          <uwc-button size="sm" variant="secondary" ?disabled="${this._currentPage>=this._totalPages}"
+          <uwc-button size="small" variant="secondary" ?disabled="${this._currentPage>=this._totalPages}"
             @click="${async()=>{this._currentPage++;await this.updateComplete;await this._renderPage(this._currentPage);}}">Next →</uwc-button>
         </div>
 
@@ -898,8 +864,9 @@ export class UwcPluginSign extends LitElement {
               <div class="text-hint">
                 <span>Ctrl+Enter ✓  ·  Esc ✕</span>
                 <span>
-                  <button @click="${this._commitText}">✓ Done</button>
-                  <button @click="${()=>{this._textPortalOpen=false;this._textPortalEl.style.display='none';this._textTa.value=''}}">✕</button>
+                  <uwc-button size="small" icon="check2" label="Done" @click="${this._commitText}"></uwc-button>
+                  <uwc-button size="small" variant="secondary" outline iconOnly icon="x-lg" ariaLabel="Cancel"
+                    @click="${()=>{this._textPortalOpen=false;this._textPortalEl.style.display='none';this._textTa.value=''}}"></uwc-button>
                 </span>
               </div>
             </div>
@@ -907,88 +874,54 @@ export class UwcPluginSign extends LitElement {
         </div>
 
         <div class="actions-row">
-          <uwc-button variant="primary" ?disabled="${this._busy}" ?loading="${this._busy}" @click="${this._export}">
-            <uwc-icon name="download" slot="icon" size="16"></uwc-icon>
+          <uwc-button variant="primary" ?disabled="${this._busy}" ?loading="${this._busy}" @click="${this._export}" icon="download">
             Export Annotated PDF
           </uwc-button>
         </div>
       </div>` : ''}
 
-      <!-- ── Signature Modal ── -->
-      ${this._sigModalOpen ? html`
-      <div class="sig-overlay" @click="${(e:Event)=>{if(e.target===e.currentTarget)this._sigModalOpen=false;}}">
-        <div class="sig-modal">
-          <div class="sig-modal-title">✍ Add Signature</div>
-
-          <div class="sig-tabs">
-            ${(['draw','type','upload'] as const).map(t => html`
-              <button class="sig-tab ${this._sigTab===t?'active':''}"
-                @click="${()=>{this._sigTab=t;if(t==='type')setTimeout(()=>this._updateTypePreview(),50);if(t==='draw')setTimeout(()=>this._initDrawCanvas(),50);}}"
-              >${{draw:'✏ Draw',type:'T Type',upload:'⬆ Upload'}[t]}</button>`)}
-          </div>
+      <!-- ── Signature dialog ── -->
+      <uwc-dialog header="Add signature" description="Draw, type or upload — it stays on this device." icon="vector-pen"
+        width="min(540px, 96vw)" ?open="${this._sigModalOpen}"
+        @uwc-hide="${() => { this._sigModalOpen = false; }}">
+        <uwc-stack gap="md">
+          <uwc-selectbutton fluid size="small" label="Signature method" .value="${this._sigTab}"
+            .options="${[{ label: 'Draw', value: 'draw', icon: 'pencil' }, { label: 'Type', value: 'type', icon: 'type' }, { label: 'Upload', value: 'upload', icon: 'upload' }]}"
+            @uwc-change="${(e: CustomEvent) => {
+              const t = (e.detail.value ?? this._sigTab) as 'draw' | 'type' | 'upload';
+              this._sigTab = t;
+              if (t === 'type') setTimeout(() => this._updateTypePreview(), 50);
+              if (t === 'draw') setTimeout(() => this._initDrawCanvas(), 50);
+            }}"></uwc-selectbutton>
 
           ${this._sigTab === 'draw' ? html`
           <div>
             <canvas class="draw-cv" width="460" height="130"></canvas>
             <div class="draw-controls">
-              <label style="display:flex;align-items:center;gap:6px">Color
-                <input type="color" value="#1a1a1a" style="width:24px;height:22px;padding:0;border:1px solid #ccc;border-radius:3px;cursor:pointer">
-              </label>
-              <uwc-button size="xs" variant="secondary"
-                @click="${()=>this._drawCv.getContext('2d')!.clearRect(0,0,this._drawCv.width,this._drawCv.height)}">Clear</uwc-button>
+              <uwc-button size="small" variant="secondary" outline icon="eraser" label="Clear"
+                @click="${() => this._drawCv.getContext('2d')!.clearRect(0, 0, this._drawCv.width, this._drawCv.height)}"></uwc-button>
             </div>
           </div>` : ''}
 
           ${this._sigTab === 'type' ? html`
-          <div>
-            <input class="type-input" type="text" placeholder="Your full name" @input="${this._updateTypePreview}">
-            <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
-              Style:
-              <select class="sig-font-sel tb-select" @change="${this._updateTypePreview}">
-                <option value="italic 32px Georgia,serif">Cursive Script</option>
-                <option value="32px Courier New,monospace">Typewriter</option>
-                <option value="bold 30px Arial,sans-serif">Bold Print</option>
-                <option value="italic bold 30px Times New Roman,serif">Formal Italic</option>
-              </select>
-            </div>
+          <uwc-stack gap="sm">
+            <uwc-inputtext fluid label="Your full name" placeholder="Your full name" .value="${this._sigName}"
+              @uwc-input="${(e: CustomEvent) => { this._sigName = e.detail.value; this._updateTypePreview(); }}"></uwc-inputtext>
+            <uwc-dropdown fluid .options="${SIG_STYLES}" .value="${this._sigFont}"
+              @uwc-change="${(e: CustomEvent) => { this._sigFont = e.detail.value; this._updateTypePreview(); }}"></uwc-dropdown>
             <canvas class="preview-cv" width="460" height="70"></canvas>
-          </div>` : ''}
+          </uwc-stack>` : ''}
 
           ${this._sigTab === 'upload' ? html`
           <div>
-            <div class="upload-zone">
-              <div style="font-size:26px;margin-bottom:8px">📁</div>
-              <div>Click to choose or drag & drop an image</div>
-              <small style="color:var(--uwc-text-tertiary)">PNG, JPG, WebP — transparent backgrounds work best</small>
-              <input type="file" accept="image/*"
-                @change="${(e:Event)=>{
-                  const f=(e.target as HTMLInputElement).files?.[0]; if(!f) return;
-                  const r=new FileReader();
-                  r.onload=ev=>{
-                    this._uploadSigUrl=ev.target!.result as string;
-                    const img=new Image();
-                    img.onload=()=>{
-                      if(!this._upCv) return;
-                      this._upCv.style.display='block';
-                      const ctx=this._upCv.getContext('2d')!;
-                      ctx.clearRect(0,0,this._upCv.width,this._upCv.height);
-                      const sc=Math.min(this._upCv.width/img.width,this._upCv.height/img.height,1);
-                      ctx.drawImage(img,(this._upCv.width-img.width*sc)/2,(this._upCv.height-img.height*sc)/2,img.width*sc,img.height*sc);
-                    };
-                    img.src=this._uploadSigUrl!;
-                  };
-                  r.readAsDataURL(f);
-                }}">
-            </div>
+            <ps-file-drop accept="image/*" label="Drop a signature image or" hint="PNG, JPG, WebP — transparent backgrounds work best"
+              @files-selected="${(e: CustomEvent) => this._loadSigImage((e.detail as File[])[0])}"></ps-file-drop>
             <canvas class="upload-preview-cv" width="460" height="90"></canvas>
           </div>` : ''}
-
-          <div class="sig-footer">
-            <uwc-button variant="secondary" @click="${()=>this._sigModalOpen=false}">Cancel</uwc-button>
-            <uwc-button variant="primary"   @click="${this._useSig}">Use Signature →</uwc-button>
-          </div>
-        </div>
-      </div>` : ''}
+        </uwc-stack>
+        <uwc-button slot="footer" variant="secondary" outline label="Cancel" @click="${() => { this._sigModalOpen = false; }}"></uwc-button>
+        <uwc-button slot="footer" label="Use signature" icon-pos="right" icon="arrow-right" @click="${this._useSig}"></uwc-button>
+      </uwc-dialog>
     `;
   }
 }

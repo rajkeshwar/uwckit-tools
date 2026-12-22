@@ -8,24 +8,24 @@ export class UwcInfoDialog extends LitElement {
   static styles = css`
     ${BASE_STYLES}
     :host { display: block; }
-    h2   { font-size: var(--uwc-text-lg); font-weight: var(--uwc-weight-bold); margin: 0 0 var(--uwc-space-4); }
-    h3   { font-size: var(--uwc-text-base); font-weight: var(--uwc-weight-semibold); margin: var(--uwc-space-5) 0 var(--uwc-space-2); }
-    p, li { font-size: var(--uwc-text-sm); color: var(--uwc-text-secondary); line-height: 1.65; }
+    h2   { font-size: var(--ps-text-lg); font-weight: var(--ps-weight-bold); margin: 0 0 var(--uwc-space-4); }
+    h3   { font-size: var(--ps-text-base); font-weight: var(--ps-weight-semibold); margin: var(--uwc-space-5) 0 var(--uwc-space-2); }
+    p, li { font-size: var(--ps-text-sm); color: var(--uwc-text-secondary); line-height: 1.65; }
     ul   { padding-left: var(--uwc-space-5); display: flex; flex-direction: column; gap: var(--uwc-space-1); }
-    code { font-family: var(--uwc-font-mono); background: var(--uwc-bg-subtle); padding: 1px 5px; border-radius: 3px; font-size: 12px; color: var(--uwc-color-primary-dark); }
-    pre  { background: var(--uwc-bg-subtle); border: 1px solid var(--uwc-border); border-radius: var(--uwc-radius-md); padding: var(--uwc-space-4); overflow: auto; font-family: var(--uwc-font-mono); font-size: 12px; color: var(--uwc-text-primary); line-height: 1.6; margin-top: var(--uwc-space-2); }
-    .section { padding: var(--uwc-space-5); background: var(--uwc-bg-subtle); border-radius: var(--uwc-radius-lg); border: 1px solid var(--uwc-border); margin-bottom: var(--uwc-space-4); }
+    code { font-family: var(--uwc-font-mono); background: var(--uwc-surface-sunken); padding: 1px 5px; border-radius: 3px; font-size: 12px; color: var(--uwc-color-primary); }
+    pre  { background: var(--uwc-surface-sunken); border: 1px solid var(--uwc-border); border-radius: var(--uwc-radius-md); padding: var(--uwc-space-4); overflow: auto; font-family: var(--uwc-font-mono); font-size: 12px; color: var(--uwc-text); line-height: 1.6; margin-top: var(--uwc-space-2); }
+    .section { padding: var(--uwc-space-5); background: var(--uwc-surface-sunken); border-radius: var(--uwc-radius-lg); border: 1px solid var(--uwc-border); margin-bottom: var(--uwc-space-4); }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--uwc-space-3); margin-top: var(--uwc-space-3); }
     @media (max-width: 580px) { .grid { grid-template-columns: 1fr; } }
     .card { padding: var(--uwc-space-4); background: var(--uwc-surface); border: 1px solid var(--uwc-border); border-radius: var(--uwc-radius-lg); }
-    .card-title { font-weight: var(--uwc-weight-semibold); font-size: var(--uwc-text-base); margin-bottom: var(--uwc-space-1); display: flex; align-items: center; gap: 8px; }
+    .card-title { font-weight: var(--ps-weight-semibold); font-size: var(--ps-text-base); margin-bottom: var(--uwc-space-1); display: flex; align-items: center; gap: 8px; }
     .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: var(--uwc-radius-full); }
     .badge-pdf { background: #dbeafe; color: #1e40af; }
-    .badge-ai  { background: var(--uwc-color-ai-light); color: var(--uwc-color-ai); }
+    .badge-ai  { background: var(--ps-ai-soft); color: var(--ps-ai); }
     .privacy-banner { display: flex; gap: 12px; padding: var(--uwc-space-4); background: #d1fae5; border-radius: var(--uwc-radius-lg); border: 1px solid #6ee7b7; margin-bottom: var(--uwc-space-5); }
     .privacy-banner p { color: #065f46; }
-    .ai-note { display: flex; gap: 12px; padding: var(--uwc-space-4); background: var(--uwc-color-ai-light); border-radius: var(--uwc-radius-lg); border: 1px solid #c4b5fd; margin-bottom: var(--uwc-space-4); }
-    .ai-note p { color: var(--uwc-color-ai); }
+    .ai-note { display: flex; gap: 12px; padding: var(--uwc-space-4); background: var(--ps-ai-soft); border-radius: var(--uwc-radius-lg); border: 1px solid #c4b5fd; margin-bottom: var(--uwc-space-4); }
+    .ai-note p { color: var(--ps-ai); }
   `;
 
   render() {
@@ -110,7 +110,7 @@ export class UwcInfoDialog extends LitElement {
 PluginRegistry.instance.register({
   meta: {
     id: 'my-tool', name: 'My Tool',
-    icon: 'sparkles', tag: 'my-tool-element',
+    icon: 'stars', tag: 'my-tool-element',
     description: 'Does something amazing',
     category: 'pdf', order: 99,
   },

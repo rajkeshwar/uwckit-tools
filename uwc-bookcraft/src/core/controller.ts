@@ -44,7 +44,6 @@ class AppController {
   private undoTimer: number | null = null;
   private renderTimer: number | null = null;
   private activeToastId: number | null = null;
-  isMobile = false;
 
   // ── Element accessors ──────────────────────────────────────
   private get editor(): HTMLTextAreaElement | null {
@@ -67,10 +66,10 @@ class AppController {
     this.updateUndoRedoBtns();
     this.applyModeToChrome();
     this.render();
-    ed?.focus();
-    this.checkMobile();
-    window.addEventListener('resize', () => this.checkMobile());
+    ed?.focus({ preventScroll: true });
     this.setStatus('Ready — BookCraft');
+    // The shared <tools-frame> owns the persisted light/dark scheme; mirror it.
+    this.isDark = document.documentElement.dataset.uwcColorScheme !== 'light';
     window.isDark = this.isDark;
   }
 
@@ -149,7 +148,6 @@ class AppController {
       if (el) el.value = this.docMode;
     };
     setVal('#doc-mode-select');
-    setVal('#mob-doc-mode');
     // Refresh the mode-aware toolbar menus, if the toolbar is present.
     (document.querySelector('bc-toolbar') as (HTMLElement & { applyMode?: (m: DocMode) => void }) | null)
       ?.applyMode?.(this.docMode);
@@ -205,8 +203,6 @@ class AppController {
     const noRedo = !this.redoStack.length;
     dim('undo-btn', noUndo);
     dim('redo-btn', noRedo);
-    dim('mob-undo-btn', noUndo);
-    dim('mob-redo-btn', noRedo);
   }
 
   // ── Snippet insertion ──────────────────────────────────────
@@ -231,26 +227,16 @@ class AppController {
   // ── Theme / preview / page settings ────────────────────────
   setTheme(t: BookTheme): void {
     this.theme = t;
-    const btn = document.getElementById('theme-label-btn');
-    btn?.setAttribute('label', THEME_LABELS[t]);
-    document.querySelectorAll('.theme-opt').forEach((o) => o.classList.remove('active'));
-    document.getElementById('t-' + t)?.classList.add('active');
-    const overlay = document.getElementById('overlay-theme') as (HTMLElement & { hide?: () => void }) | null;
-    overlay?.hide?.();
-    this.syncMobThemeChips(t);
+    const dd = document.getElementById('theme-select') as (HTMLElement & { value?: string }) | null;
+    if (dd && dd.value !== t) dd.value = t;
     void this.render();
     this.setStatus('Theme → ' + THEME_LABELS[t]);
   }
 
-  setPreviewMode(mode: PreviewMode, element?: Element): void {
+  setPreviewMode(mode: PreviewMode): void {
     this.previewMode = mode;
-    const tabs = document.querySelector('.preview-tabs');
-    if (tabs && element) {
-      [...tabs.children].forEach((el) => {
-        if (el === element) el.removeAttribute('outline');
-        else el.setAttribute('outline', '');
-      });
-    }
+    const sel = document.getElementById('preview-mode') as (HTMLElement & { value?: string }) | null;
+    if (sel && sel.value !== mode) sel.value = mode;
     this.applyPreviewModeStyles();
   }
 
@@ -286,12 +272,6 @@ class AppController {
     const ctrl = document.getElementById('page-settings-ctrl') as
       (HTMLElement & { margin?: string; fontSize?: string }) | null;
     if (ctrl) { ctrl.margin = this.margin; ctrl.fontSize = this.fontSize; }
-    const setVal = (id: string, v: string) => {
-      const el = document.getElementById(id) as (HTMLElement & { value?: string }) | null;
-      if (el) el.value = v;
-    };
-    setVal('mob-sel-margin', this.margin);
-    setVal('mob-sel-fs', this.fontSize);
   }
 
   // ── Header / watermark ─────────────────────────────────────
@@ -318,13 +298,13 @@ class AppController {
     void this.render();
   }
 
-  // ── Dark mode ──────────────────────────────────────────────
+  // ── Dark mode (owned by <tools-frame>) ─────────────────────
   setDark(dark: boolean): void {
     this.isDark = dark;
     window.isDark = dark;
-    document.body.classList.toggle('light-app', !dark);
-    const toggle = document.getElementById('dark-toggle') as (HTMLElement & { checked?: boolean }) | null;
-    if (toggle) toggle.checked = dark;
+    (document.querySelector('tools-frame') as (HTMLElement & { applyScheme?: (d: boolean) => void }) | null)?.applyScheme?.(dark);
+    // Mermaid diagrams pick their theme from the scheme — re-render.
+    void this.render();
   }
   toggleDark(): void { this.setDark(!this.isDark); }
 
@@ -452,56 +432,14 @@ class AppController {
     }
   }
 
-  // ── Mobile ─────────────────────────────────────────────────
-  checkMobile(): void {
-    const wasMobile = this.isMobile;
-    this.isMobile = window.innerWidth <= 768;
-    const show = (id: string, on: boolean, disp = 'flex') => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = on ? disp : 'none';
-    };
-    show('mob-topbar', this.isMobile);
-    show('mobile-tabs', this.isMobile);
-    show('mob-toolbar', this.isMobile);
-    const tb = document.getElementById('tb');
-    if (tb) tb.style.display = this.isMobile ? 'none' : '';
-    const sb = document.getElementById('statusbar');
-    if (sb) sb.style.display = this.isMobile ? 'none' : 'flex';
-    if (this.isMobile && !wasMobile) this.switchMobileTab('editor');
-  }
-
+  // ── Mobile: one pane at a time (≤768px; ignored on desktop) ─
   switchMobileTab(tab: 'editor' | 'preview'): void {
-    const editorPanel = document.getElementById('editor-panel');
-    const previewPanel = document.getElementById('preview-panel');
-    const editorTab = document.getElementById('mob-editor-tab');
-    const previewTab = document.getElementById('mob-preview-tab');
-    if (!editorPanel || !previewPanel) return;
-    if (tab === 'editor') {
-      editorPanel.style.setProperty('display', 'flex', 'important');
-      previewPanel.style.setProperty('display', 'none', 'important');
-      editorTab?.classList.add('active');
-      previewTab?.classList.remove('active');
-      this.editor?.focus();
-    } else {
-      editorPanel.style.setProperty('display', 'none', 'important');
-      previewPanel.style.setProperty('display', 'flex', 'important');
-      editorTab?.classList.remove('active');
-      previewTab?.classList.add('active');
-    }
-  }
-
-  openMobSheet(): void {
-    document.getElementById('mob-sheet-overlay')?.classList.add('open');
-    document.getElementById('mob-sheet')?.classList.add('open');
-  }
-  closeMobSheet(): void {
-    document.getElementById('mob-sheet-overlay')?.classList.remove('open');
-    document.getElementById('mob-sheet')?.classList.remove('open');
-  }
-  private syncMobThemeChips(name: BookTheme): void {
-    (['classic', 'handwritten', 'modern', 'academic'] as BookTheme[]).forEach((t) => {
-      document.getElementById('mob-t-' + t)?.classList.toggle('active', t === name);
-    });
+    const app = document.querySelector('bc-app');
+    app?.classList.toggle('mv-editor', tab === 'editor');
+    app?.classList.toggle('mv-preview', tab === 'preview');
+    const sel = document.getElementById('mobile-pane') as (HTMLElement & { value?: string }) | null;
+    if (sel && sel.value !== tab) sel.value = tab;
+    if (tab === 'editor') this.editor?.focus({ preventScroll: true });
   }
 }
 

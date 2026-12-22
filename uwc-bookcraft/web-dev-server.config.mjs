@@ -2,9 +2,9 @@
 import { esbuildPlugin } from '@web/dev-server-esbuild';
 
 export default {
-  rootDir:     '.',
-  appIndex:    'index.html',
-  open:        true,
+  rootDir:     '..',
+  appIndex:    'uwc-bookcraft/index.html',
+  open:        '/uwc-bookcraft/',
   watch:       true,
   nodeResolve: true,
 

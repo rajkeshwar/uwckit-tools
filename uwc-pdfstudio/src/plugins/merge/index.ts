@@ -9,7 +9,7 @@ import type { IPlugin, PluginMeta } from '../../core/index.js';
 import '../../ui/index.js';
 
 const META: PluginMeta = {
-  id: 'merge', name: 'Merge PDFs', icon: 'merge', tag: 'uwc-plugin-merge',
+  id: 'merge', name: 'Merge PDFs', icon: 'intersect', tag: 'uwc-plugin-merge',
   description: 'Combine multiple PDF files into one document.',
   category: 'pdf', order: 1,
 };
@@ -24,9 +24,9 @@ export class UwcPluginMerge extends LitElement {
     .drop-wrap  { max-width: 600px; }
     .actions    { margin-top: var(--uwc-space-5); display: flex; gap: var(--uwc-space-3); align-items: center; flex-wrap: wrap; }
     .result     { margin-top: var(--uwc-space-4); padding: var(--uwc-space-4); max-width: 600px;
-                  background: var(--uwc-bg-subtle); border-radius: var(--uwc-radius-lg); border: 1px solid var(--uwc-border); }
-    .result-title { font-weight: var(--uwc-weight-semibold); margin-bottom: var(--uwc-space-2); color: var(--uwc-color-success); }
-    .result-meta  { font-size: var(--uwc-text-sm); color: var(--uwc-text-secondary); }
+                  background: var(--uwc-surface-sunken); border-radius: var(--uwc-radius-lg); border: 1px solid var(--uwc-border); }
+    .result-title { font-weight: var(--ps-weight-semibold); margin-bottom: var(--uwc-space-2); color: var(--uwc-color-success); }
+    .result-meta  { font-size: var(--ps-text-sm); color: var(--uwc-text-secondary); }
     uwc-progress  { margin-top: var(--uwc-space-4); max-width: 600px; display: block; }
   `;
 
@@ -39,14 +39,14 @@ export class UwcPluginMerge extends LitElement {
   render() {
     return html`
       <div class="drop-wrap">
-        <uwc-file-drop accept=".pdf" multiple
+        <ps-file-drop accept=".pdf" multiple
           label="Drop PDF files here or click to browse"
           hint="Select multiple PDFs — merged in listed order"
           @files-selected="${(e: CustomEvent) => { this._files = e.detail; this._result = null; }}">
-        </uwc-file-drop>
+        </ps-file-drop>
       </div>
 
-      ${this._busy ? html`<uwc-progress .value="${this._progress}" .max="${this._files.length}" label="Merging…" status="${this._status}"></uwc-progress>` : ''}
+      ${this._busy ? html`<ps-progress .value="${this._progress}" .max="${this._files.length}" label="Merging…" status="${this._status}"></ps-progress>` : ''}
 
       ${this._result ? html`
         <div class="result">
@@ -55,13 +55,11 @@ export class UwcPluginMerge extends LitElement {
         </div>` : ''}
 
       <div class="actions">
-        <uwc-button variant="primary" ?disabled="${this._files.length < 1 || this._busy}" ?loading="${this._busy}" @click="${this._merge}">
-          <uwc-icon name="merge" slot="icon" size="16"></uwc-icon>
+        <uwc-button variant="primary" ?disabled="${this._files.length < 1 || this._busy}" ?loading="${this._busy}" @click="${this._merge}" icon="intersect">
           Merge ${this._files.length > 0 ? `(${this._files.length} files)` : ''}
         </uwc-button>
         ${this._result ? html`
-          <uwc-button variant="secondary" @click="${this._download}">
-            <uwc-icon name="download" slot="icon" size="16"></uwc-icon>
+          <uwc-button variant="secondary" @click="${this._download}" icon="download">
             Download merged.pdf
           </uwc-button>` : ''}
       </div>

@@ -8,7 +8,7 @@ import '../../../ui/index.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
-  id: 'ai-summarize', name: 'AI Summarize', icon: 'summarize', tag: 'uwc-plugin-summarize',
+  id: 'ai-summarize', name: 'AI Summarize', icon: 'card-text', tag: 'uwc-plugin-summarize',
   description: 'Generate TL;DR, key points, executive briefs or ELI5 summaries from any PDF.',
   category: 'ai', order: 1,
 };
@@ -32,28 +32,11 @@ export class UwcPluginSummarize extends LitElement {
     .form-row  { max-width: 600px; display: flex; flex-direction: column; gap: var(--uwc-space-4); }
     .drop-wrap { max-width: 600px; }
     .style-row { display: flex; flex-direction: column; gap: var(--uwc-space-1); }
-    .style-label { font-size: var(--uwc-text-sm); font-weight: var(--uwc-weight-medium); color: var(--uwc-text-secondary); }
-    select {
-      height: var(--uwc-btn-height-md); padding: 0 var(--uwc-space-3);
-      border: 1.5px solid var(--uwc-border); border-radius: var(--uwc-radius-md);
-      background-color: var(--uwc-surface); color: var(--uwc-text-primary);
-      font-family: var(--uwc-font); font-size: var(--uwc-text-sm); cursor: pointer;
-      max-width: 340px;
-    }
-    select:focus { outline: none; border-color: var(--uwc-color-primary); }
-    .actions { margin-top: var(--uwc-space-4); }
-    .output-area {
-      margin-top: var(--uwc-space-5); padding: var(--uwc-space-5);
-      background: var(--uwc-surface); border: 1px solid var(--uwc-border);
-      border-radius: var(--uwc-radius-lg); font-size: var(--uwc-text-base);
-      line-height: var(--uwc-leading-relaxed); white-space: pre-wrap;
-      max-width: 780px; color: var(--uwc-text-primary);
-      min-height: 80px;
-    }
-    .output-area.streaming { border-color: var(--uwc-color-ai); background: var(--uwc-color-ai-light); }
-    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--uwc-color-ai); }
+    .style-label { font-size: var(--ps-text-sm); font-weight: var(--ps-weight-medium); color: var(--uwc-text-secondary); }
+    .output-area.streaming { border-color: var(--ps-ai); background: var(--ps-ai-soft); }
+    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--ps-ai); }
     @keyframes blink { 50% { opacity: 0; } }
-    .status { margin-top: var(--uwc-space-3); font-size: var(--uwc-text-sm); color: var(--uwc-text-tertiary); }
+    .status { margin-top: var(--uwc-space-3); font-size: var(--ps-text-sm); color: var(--uwc-text-muted); }
   `;
 
   @state() private _file:      File | null = null;
@@ -69,25 +52,22 @@ export class UwcPluginSummarize extends LitElement {
 
       <div class="form-row">
         <div class="drop-wrap">
-          <uwc-file-drop accept=".pdf" label="Drop a PDF to summarize"
+          <ps-file-drop accept=".pdf" label="Drop a PDF to summarize"
             hint="Works on digital PDFs. For scanned docs, run OCR first."
             @files-selected="${(e: CustomEvent) => { this._file = (e.detail as File[])[0] ?? null; this._output = ''; }}">
-          </uwc-file-drop>
+          </ps-file-drop>
         </div>
 
         <div class="style-row">
           <div class="style-label">Summary style</div>
-          <select @change="${(e: Event) => this._style = (e.target as HTMLSelectElement).value}">
-            ${Object.entries(STYLES).map(([k, v]) => html`
-              <option value="${k}" ?selected="${k === this._style}">${v.label}</option>`)}
-          </select>
+          <uwc-dropdown fluid .options="${Object.entries(STYLES).map(([k, v]) => ({ label: v.label, value: k }))}" .value="${this._style}"
+            @uwc-change="${(e: CustomEvent) => this._style = e.detail.value}"></uwc-dropdown>
         </div>
       </div>
 
       <div class="actions">
-        <uwc-button variant="ai" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}"
-          @click="${this._summarize}">
-          <uwc-icon name="sparkles" slot="icon" size="16"></uwc-icon>
+        <uwc-button variant="help" ?disabled="${!this._file || this._busy}" ?loading="${this._busy}"
+          @click="${this._summarize}" icon="stars">
           Summarize with Local AI
         </uwc-button>
       </div>

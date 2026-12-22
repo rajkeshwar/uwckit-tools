@@ -10,6 +10,9 @@ import { readFileSync } from 'fs';
 const pkg    = JSON.parse(readFileSync('./package.json', 'utf-8'));
 const isProd = process.env.NODE_ENV === 'production';
 
+// Sub-path hosting: scripts/build-site.mjs sets BASE_PATH=/<tool>/ so hashed assets resolve under it.
+const BASE = process.env.BASE_PATH || '/';
+
 export default {
   // ← Point at index.html, not main.ts
   // The HTML plugin reads the <script type="module" src="/src/main.ts"> tag,
@@ -31,6 +34,8 @@ export default {
     // Must come first — parses HTML and hands the JS entry to Rollup
     html({
       minify: isProd,
+      publicPath: BASE,
+      extractAssets: false, // og:image etc. point at the deployed origin, not local files
     }),
 
     replace({

@@ -1,7 +1,7 @@
 {
   "name": "uwckit-tools",
   "version": "1.0.0",
-  "description": "uwckit tools monorepo — pdfstudio, proshot, docforge, and bookcraft",
+  "description": "uwckit tools monorepo \u2014 pdfstudio, proshot, docforge, and bookcraft",
   "private": true,
   "workspaces": [
     "uwc-pdfstudio",
@@ -17,7 +17,10 @@
     "start:resume": "npm run dev -w uwc-resume",
     "start:pdfstudio": "npm run dev -w uwc-pdfstudio",
     "start:proshot": "npm run start -w uwc-proshot",
-    "start:bookcraft": "npm run dev -w uwc-bookcraft"
+    "start:bookcraft": "npm run dev -w uwc-bookcraft",
+    "seo": "node scripts/seo.mjs",
+    "build:site": "node scripts/build-site.mjs",
+    "og": "node scripts/og.mjs"
   },
   "author": "Rajkeshwar Prasad <rajkeshwar.pd@gmail.com>",
   "license": "ISC"

@@ -1,9 +1,9 @@
 import { esbuildPlugin } from '@web/dev-server-esbuild';
 
 export default {
-  rootDir:     '.',
-  appIndex:    'index.html',   // index.html is now at the project root
-  open:        true,
+  rootDir:     '..',
+  appIndex:    'uwc-pdfstudio/index.html',   // index.html is now at the project root
+  open:        '/uwc-pdfstudio/',
   watch:       true,
   nodeResolve: true,
   plugins: [

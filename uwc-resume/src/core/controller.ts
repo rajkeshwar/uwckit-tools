@@ -55,8 +55,8 @@ class AppController {
   // ── Lifecycle ──────────────────────────────────────────────
   init(): void {
     configureMarked();
-    try { this.isDark = localStorage.getItem('rf-dark') !== '0'; } catch { /* noop */ }
-    this.setDark(this.isDark);
+    // The shared <tools-frame> owns the persisted light/dark scheme; mirror it.
+    this.isDark = document.documentElement.dataset.uwcColorScheme !== 'light';
     const ed = this.editor;
     if (ed) {
       ed.value = SAMPLE;
@@ -65,7 +65,7 @@ class AppController {
     }
     this.applyModeChrome();
     this.render();
-    ed?.focus();
+    ed?.focus({ preventScroll: true });
     this.setStatus('Ready — ResumeForge');
   }
 
@@ -214,13 +214,10 @@ class AppController {
     this.setStatus('Photo removed');
   }
 
-  // ── Light / dark workspace theme ───────────────────────────
+  // ── Light / dark workspace theme (owned by <tools-frame>) ───
   setDark(dark: boolean): void {
     this.isDark = dark;
-    document.documentElement.classList.toggle('rf-light', !dark);
-    try { localStorage.setItem('rf-dark', dark ? '1' : '0'); } catch { /* noop */ }
-    const toggle = document.getElementById('dark-toggle') as (HTMLElement & { checked?: boolean }) | null;
-    if (toggle) toggle.checked = dark;
+    (document.querySelector('tools-frame') as (HTMLElement & { applyScheme?: (d: boolean) => void }) | null)?.applyScheme?.(dark);
   }
 
   toggleDark(): void {

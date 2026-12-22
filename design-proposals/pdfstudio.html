@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-uwc-theme="lumen">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Studio — Lumen design proposal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/themes/index.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/index.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/layouts/dist/index.js"></script>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .page-thumb { width: 44px; height: 58px; border-radius: 4px; background: #fff; border: 1px solid var(--uwc-border); display: grid; place-items: center; color: var(--uwc-color-danger); flex: none; }
+    .drag { color: var(--uwc-text-muted); cursor: grab; }
+  </style>
+</head>
+<body data-module="pdfstudio" data-active="merge">
+<div class="shell">
+  <uwc-sidebar>
+    <div slot="start" class="brand">
+      <uwc-icon name="file-earmark-pdf" tile="danger" size="1.2rem"></uwc-icon>
+      <div>PDF Studio<small>100% in your browser</small></div>
+    </div>
+    <uwc-flex slot="end" align="center" justify="space-between" gap="sm">
+      <uwc-flex align="center" gap="sm"><uwc-avatar label="RK" size="small"></uwc-avatar><span>Raj K.</span></uwc-flex>
+      <uwc-button data-toggle-scheme variant="secondary" text iconOnly size="small" icon="moon" ariaLabel="Toggle dark mode"></uwc-button>
+    </uwc-flex>
+  </uwc-sidebar>
+
+  <div class="main">
+    <uwc-toolbar aria-label="Page header">
+      <uwc-flex slot="start" align="center" gap="sm">
+        <uwc-button data-toggle-sidebar variant="secondary" text iconOnly size="small" icon="layout-sidebar" ariaLabel="Toggle navigation"></uwc-button>
+        <uwc-breadcrumb id="crumbs" class="hide-sm"></uwc-breadcrumb>
+      </uwc-flex>
+      <uwc-tag slot="end" value="Nothing leaves this device" icon="shield-lock" severity="success" rounded></uwc-tag>
+      <uwc-button slot="end" variant="secondary" outline size="small" icon="info-circle">How it works</uwc-button>
+    </uwc-toolbar>
+
+    <div class="content">
+      <uwc-container size="xl" pad="lg">
+        <uwc-stack gap="lg">
+          <uwc-stack gap="xs">
+            <span class="eyebrow">Tool · 1 of 5</span>
+            <h1 class="h1">Merge PDFs</h1>
+            <p class="muted">Combine documents into one file. Drag to reorder — pages are joined in the order shown.</p>
+          </uwc-stack>
+
+          <uwc-stepper active-step="1" variant="bar" no-nav>
+            <uwc-stepper-panel header="Add files" subheader="PDF, up to 50 MB each"></uwc-stepper-panel>
+            <uwc-stepper-panel header="Arrange" subheader="Drag to reorder"></uwc-stepper-panel>
+            <uwc-stepper-panel header="Merge &amp; save" subheader="Download result"></uwc-stepper-panel>
+          </uwc-stepper>
+
+          <uwc-grid cols="1 lg:2fr 1fr" gap="lg" align="start">
+            <uwc-stack gap="md">
+              <uwc-fileupload multiple accept=".pdf" hint="PDF files · processed locally" drop-label="Drop PDFs here or" browse-label="browse"></uwc-fileupload>
+              <uwc-card outline title="Merge order" subtitle="3 files · 47 pages">
+                <uwc-stack gap="sm">
+                  <div class="row"><uwc-icon class="drag" name="grip-vertical"></uwc-icon><div class="page-thumb"><uwc-icon name="file-earmark-pdf" size="1.3rem"></uwc-icon></div><div class="grow"><b>Q3-financial-report.pdf</b><small>24 pages · 3.2 MB</small></div><uwc-tag value="1" severity="primary" rounded></uwc-tag><uwc-button variant="secondary" text iconOnly size="small" icon="x-lg" ariaLabel="Remove"></uwc-button></div>
+                  <div class="row"><uwc-icon class="drag" name="grip-vertical"></uwc-icon><div class="page-thumb"><uwc-icon name="file-earmark-pdf" size="1.3rem"></uwc-icon></div><div class="grow"><b>Appendix-charts.pdf</b><small>15 pages · 8.9 MB</small></div><uwc-tag value="2" severity="primary" rounded></uwc-tag><uwc-button variant="secondary" text iconOnly size="small" icon="x-lg" ariaLabel="Remove"></uwc-button></div>
+                  <div class="row"><uwc-icon class="drag" name="grip-vertical"></uwc-icon><div class="page-thumb"><uwc-icon name="file-earmark-pdf" size="1.3rem"></uwc-icon></div><div class="grow"><b>Signed-cover-letter.pdf</b><small>8 pages · 0.6 MB</small></div><uwc-tag value="3" severity="primary" rounded></uwc-tag><uwc-button variant="secondary" text iconOnly size="small" icon="x-lg" ariaLabel="Remove"></uwc-button></div>
+                </uwc-stack>
+              </uwc-card>
+            </uwc-stack>
+
+            <uwc-stack gap="md">
+              <uwc-card ink title="Ready to merge" subtitle="47 pages · ≈ 12.7 MB">
+                <uwc-progressbar value="62" label="Processing" show-value size="small"></uwc-progressbar>
+                <uwc-button slot="footer" fluid icon="layers">Merge 3 files</uwc-button>
+              </uwc-card>
+              <uwc-card outline title="Options">
+                <uwc-stack gap="md">
+                  <uwc-inputtext fluid label="Output name" float-label="over" value="merged.pdf"></uwc-inputtext>
+                  <uwc-toggleswitch fluid label="Add bookmarks" description="One bookmark per source file" checked></uwc-toggleswitch>
+                  <uwc-toggleswitch fluid label="Keep metadata"></uwc-toggleswitch>
+                </uwc-stack>
+              </uwc-card>
+            </uwc-stack>
+          </uwc-grid>
+
+          <uwc-stack gap="sm">
+            <span class="label">Other tools</span>
+            <uwc-grid cols="1 sm:2 lg:4" gap="md">
+              <uwc-card interactive outline title="Compress" subtitle="Shrink file size"><uwc-icon slot="eyebrow" name="file-zip" tile="warning" size="1.1rem"></uwc-icon></uwc-card>
+              <uwc-card interactive outline title="Images → PDF" subtitle="JPG, PNG, WebP"><uwc-icon slot="eyebrow" name="images" tile="info" size="1.1rem"></uwc-icon></uwc-card>
+              <uwc-card interactive outline title="Sign &amp; annotate" subtitle="Pen, text, shapes"><uwc-icon slot="eyebrow" name="pen" tile="help" size="1.1rem"></uwc-icon></uwc-card>
+              <uwc-card interactive outline title="Extract → DOCX" subtitle="Text to Word"><uwc-icon slot="eyebrow" name="file-earmark-word" tile="success" size="1.1rem"></uwc-icon></uwc-card>
+            </uwc-grid>
+          </uwc-stack>
+        </uwc-stack>
+      </uwc-container>
+    </div>
+
+    <uwc-toolbar class="statusbar" aria-label="Status">
+      <span slot="start">pdf-lib · PDF.js · docx — loaded on demand</span>
+      <uwc-tag slot="end" value="0 bytes uploaded" severity="success" dot size="small"></uwc-tag>
+    </uwc-toolbar>
+  </div>
+</div>
+<script>
+  window.MODULE_NAV = [
+    { id: 'tools', label: 'PDF tools', icon: 'tools', items: [
+      { id: 'merge', label: 'Merge', icon: 'layers' },
+      { id: 'compress', label: 'Compress', icon: 'file-zip' },
+      { id: 'images', label: 'Images → PDF', icon: 'images' },
+      { id: 'sign', label: 'Sign & annotate', icon: 'pen' },
+      { id: 'extract', label: 'Extract → DOCX', icon: 'file-earmark-word' } ] },
+    { id: 'ai', label: 'AI assist', icon: 'stars', items: [{ id: 'summ', label: 'Summarise PDF', icon: 'card-text', badge: 'New' }] },
+  ];
+</script>
+<script src="shell.js"></script>
+<script>document.getElementById('crumbs').model = [{ label: 'PDF Studio' }, { label: 'Merge' }];</script>
+</body>
+</html>

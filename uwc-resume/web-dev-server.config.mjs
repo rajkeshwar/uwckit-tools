@@ -2,9 +2,9 @@
 import { esbuildPlugin } from '@web/dev-server-esbuild';
 
 export default {
-  rootDir:     '.',
-  appIndex:    'index.html',
-  open:        true,
+  rootDir:     '..',
+  appIndex:    'uwc-resume/index.html',
+  open:        '/uwc-resume/',
   watch:       true,
   nodeResolve: true,
 

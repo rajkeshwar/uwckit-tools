@@ -8,6 +8,9 @@ import { rollupPluginHTML as html } from '@web/rollup-plugin-html';
 
 const production = process.env.NODE_ENV === 'production';
 
+// Sub-path hosting: scripts/build-site.mjs sets BASE_PATH=/<tool>/ so hashed assets resolve under it.
+const BASE = process.env.BASE_PATH || '/';
+
 export default {
   input: 'index.html',            // ← point at HTML, not main.ts
   output: {
@@ -24,6 +27,8 @@ export default {
     // Processes index.html → rewrites script tags to point at bundled output
     html({
       minify: production,
+      publicPath: BASE,
+      extractAssets: false, // og:image etc. point at the deployed origin, not local files
     }),
 
     resolve({

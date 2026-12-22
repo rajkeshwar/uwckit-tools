@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-uwc-theme="lumen">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProShot Studio — Lumen design proposal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/themes/index.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/index.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/layouts/dist/index.js"></script>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .photo { width: min(100%, 420px); aspect-ratio: 35 / 45; border-radius: var(--uwc-radius-lg); position: relative; overflow: hidden; box-shadow: var(--uwc-shadow-lg); background: linear-gradient(180deg, #cfd6ff, #eef0ff); }
+    .photo::before { content: ""; position: absolute; left: 50%; top: 20%; width: 34%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: #c99a7a; }
+    .photo::after { content: ""; position: absolute; left: 50%; bottom: -8%; width: 74%; height: 44%; transform: translateX(-50%); border-radius: 50% 50% 0 0; background: #2f3a66; }
+    .photo .guide { position: absolute; inset: 12% 22% 18%; border: 2px dashed rgb(255 255 255 / .8); border-radius: var(--uwc-radius-md); z-index: 2; }
+    .film { width: 56px; height: 72px; border-radius: var(--uwc-radius-md); background: linear-gradient(180deg, #cfd6ff, #8f9bdc); border: 2px solid transparent; flex: none; }
+    .film[aria-current] { border-color: var(--uwc-color-primary); }
+  </style>
+</head>
+<body data-module="proshot" data-active="bg">
+<div class="shell">
+  <uwc-sidebar>
+    <div slot="start" class="brand">
+      <uwc-icon name="person-bounding-box" tile="primary" size="1.2rem"></uwc-icon>
+      <div>ProShot<small>AI headshot suite</small></div>
+    </div>
+    <uwc-flex slot="end" align="center" justify="space-between" gap="sm">
+      <uwc-flex align="center" gap="sm"><uwc-avatar label="RK" size="small"></uwc-avatar><span>Raj K.</span></uwc-flex>
+      <uwc-button data-toggle-scheme variant="secondary" text iconOnly size="small" icon="moon" ariaLabel="Toggle dark mode"></uwc-button>
+    </uwc-flex>
+  </uwc-sidebar>
+
+  <div class="main">
+    <uwc-toolbar aria-label="Studio header">
+      <uwc-flex slot="start" align="center" gap="sm">
+        <uwc-button data-toggle-sidebar variant="secondary" text iconOnly size="small" icon="layout-sidebar" ariaLabel="Toggle navigation"></uwc-button>
+        <strong>headshot-raj.jpg</strong>
+        <uwc-tag value="3 edits" severity="info" size="small"></uwc-tag>
+      </uwc-flex>
+      <uwc-selectbutton slot="center" size="small" label="View" value="after" data-options='[{"label":"Original","value":"before"},{"label":"Edited","value":"after"},{"label":"Split","value":"split"}]'></uwc-selectbutton>
+      <uwc-flex slot="end" align="center" gap="xs">
+        <uwc-button variant="secondary" text iconOnly size="small" icon="arrow-counterclockwise" ariaLabel="Undo"></uwc-button>
+        <uwc-button variant="secondary" text iconOnly size="small" icon="arrow-clockwise" ariaLabel="Redo"></uwc-button>
+        <uwc-button variant="secondary" text iconOnly size="small" icon="zoom-in" ariaLabel="Zoom"></uwc-button>
+        <uwc-splitbutton label="Export" icon="download" size="small" data-items='[{"label":"JPG · high quality","icon":"file-earmark-image"},{"label":"PNG · transparent","icon":"file-earmark-image"},{"label":"Passport sheet (PDF)","icon":"file-earmark-pdf"}]'></uwc-splitbutton>
+      </uwc-flex>
+    </uwc-toolbar>
+
+    <div class="content">
+      <uwc-splitter class="flush" state-key="ps-split">
+        <uwc-splitter-panel size="68" min-size="45">
+          <uwc-stack class="fill" gap="none" style="grid-template-rows:1fr auto">
+            <div class="pane stage" style="align-items:center;min-height:0"><div class="photo"><div class="guide"></div></div></div>
+            <uwc-flex align="center" gap="sm" pad="md" style="border-top:1px solid var(--uwc-border);background:var(--uwc-surface);overflow:auto">
+              <span class="label">Session</span>
+              <div class="film" aria-current="true"></div><div class="film"></div><div class="film"></div>
+              <uwc-fileupload mode="basic" accept="image/*" choose-label="Add photo" style="width:auto"></uwc-fileupload>
+            </uwc-flex>
+          </uwc-stack>
+        </uwc-splitter-panel>
+
+        <uwc-splitter-panel size="32" min-size="24">
+          <div class="pane panel-pad">
+            <uwc-tabs variant="card" value="bg" scrollable>
+              <uwc-tab-panel header="Background" value="bg" icon="image">
+                <uwc-stack gap="md" style="padding-top:.25rem">
+                  <uwc-message severity="success">Subject detected · edges refined</uwc-message>
+                  <uwc-stack gap="xs"><span class="label">Presets</span>
+                    <uwc-selectbutton fluid size="small" value="studio" data-options='[{"label":"White","value":"white"},{"label":"Studio","value":"studio"},{"label":"Blue","value":"blue"},{"label":"Custom","value":"custom"}]'></uwc-selectbutton></uwc-stack>
+                  <uwc-stack gap="xs"><span class="label">Colour</span>
+                    <uwc-flex gap="sm" wrap>
+                      <button class="swatch" style="--c:#fff" aria-label="White"></button>
+                      <button class="swatch" style="--c:#cfd6ff" aria-pressed="true" aria-label="Periwinkle"></button>
+                      <button class="swatch" style="--c:#2f6fe4" aria-label="Blue"></button>
+                      <button class="swatch" style="--c:#d9d9d9" aria-label="Grey"></button>
+                      <uwc-colorpicker value="#7b5cff"></uwc-colorpicker>
+                    </uwc-flex></uwc-stack>
+                  <uwc-slider fluid label="Edge feather" show-value value="35"></uwc-slider>
+                  <uwc-toggleswitch fluid label="Soft shadow" checked></uwc-toggleswitch>
+                </uwc-stack>
+              </uwc-tab-panel>
+              <uwc-tab-panel header="Crop" value="crop" icon="crop">
+                <uwc-stack gap="md" style="padding-top:.25rem">
+                  <uwc-dropdown fluid label="Ratio" float-label="over" value="35x45" data-options='[{"label":"35 × 45 mm (passport)","value":"35x45"},{"label":"2 × 2 in (US visa)","value":"2x2"},{"label":"1:1 (profile)","value":"1x1"}]'></uwc-dropdown>
+                  <uwc-slider fluid label="Head size" show-value value-suffix="%" value="74"></uwc-slider>
+                </uwc-stack>
+              </uwc-tab-panel>
+              <uwc-tab-panel header="Enhance" value="enh" icon="magic">
+                <uwc-stack gap="md" style="padding-top:.25rem">
+                  <uwc-slider fluid label="Brightness" show-value value="55"></uwc-slider>
+                  <uwc-slider fluid label="Skin smoothing" show-value value="20"></uwc-slider>
+                  <uwc-slider fluid label="Sharpness" show-value value="40"></uwc-slider>
+                </uwc-stack>
+              </uwc-tab-panel>
+              <uwc-tab-panel header="Print" value="print" icon="printer">
+                <uwc-stack gap="md" style="padding-top:.25rem">
+                  <uwc-dropdown fluid label="Sheet" float-label="over" value="4x6" data-options='[{"label":"4 × 6 in · 8 photos","value":"4x6"},{"label":"A4 · 24 photos","value":"a4"}]'></uwc-dropdown>
+                  <uwc-inputnumber fluid label="Copies" float-label="over" value="8" min="1" max="24"></uwc-inputnumber>
+                  <uwc-button fluid icon="printer">Build passport sheet</uwc-button>
+                </uwc-stack>
+              </uwc-tab-panel>
+            </uwc-tabs>
+          </div>
+        </uwc-splitter-panel>
+      </uwc-splitter>
+    </div>
+
+    <uwc-toolbar class="statusbar" aria-label="Status">
+      <span slot="start">Model: segmentation-lite · runs on-device</span>
+      <uwc-progressbar slot="end" value="100" size="small" style="width:120px" accessible-label="Model loaded"></uwc-progressbar>
+    </uwc-toolbar>
+  </div>
+</div>
+<script>
+  window.MODULE_NAV = [
+    { id: 'studio', label: 'Studio', icon: 'sliders', items: [
+      { id: 'bg', label: 'Background', icon: 'image' },
+      { id: 'crop', label: 'Smart crop', icon: 'crop' },
+      { id: 'enh', label: 'Enhance', icon: 'magic' },
+      { id: 'print', label: 'Passport print', icon: 'printer' } ] },
+    { id: 'lib', label: 'Session', icon: 'collection', items: [{ id: 'photos', label: 'Photos', icon: 'images', badge: '3' }, { id: 'exports', label: 'Exports', icon: 'download' }] },
+  ];
+</script>
+<script src="shell.js"></script>
+</body>
+</html>

@@ -1,197 +1,91 @@
 import { LitElement, html, css } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, state, query } from 'lit/decorators.js';
+
+interface UploadEl extends HTMLElement { clear(): void; }
 
 /**
- * `<ps-drop-zone>` — File upload with drag-and-drop and inline preview.
+ * `<ps-drop-zone>` — single-image picker built from `<uwc-fileupload>` plus a
+ * Lumen preview row once a file is loaded.
  *
- * States:
- *  - Empty:    shows the dashed drop zone with icon/label/hint
- *  - Loaded:   hides the zone, shows the preview thumbnail + filename + ✕ remove button
- *
- * @fires ps-file-selected  CustomEvent<{ file: File }>  — when a file is picked
- * @fires ps-file-removed   CustomEvent<{}>              — when the remove button is clicked
- *
- * Callers can also call `.reset()` programmatically (e.g. when a cross-plugin
- * image is loaded via the event bus, keeping the UI consistent).
+ * @fires ps-file-selected  CustomEvent<{ file: File }>
+ * @fires ps-file-removed
+ * Public: `setPreview(name, url)` (image arrives from another tool) and `reset()`.
  */
 @customElement('ps-drop-zone')
 export class PsDropZone extends LitElement {
-  @property() icon   = '📁';
-  @property() label  = 'Drop file here';
-  @property() hint   = 'or click to browse';
-  @property() accept = 'image/*';
-
-  @state() private _dragging    = false;
-  @state() private _previewUrl  = '';
-  @state() private _fileName    = '';
-
   static styles = css`
     :host { display: block; }
     [hidden] { display: none !important; }
-
-    /* ── Drop zone (empty state) ── */
-    .zone {
-      position: relative;
-      border: 1.5px dashed var(--ps-border2, #2e3440);
-      border-radius: var(--ps-radius, 6px);
-      padding: 1.5rem 1rem;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-      background: var(--ps-panel, #1a1e24);
-    }
-    .zone:hover,
-    .zone.drag {
-      border-color: var(--ps-accent, #22d3c8);
-      background: rgba(34, 211, 200, 0.05);
-    }
-    input[type="file"] {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
-      width: 100%;
-      height: 100%;
-    }
-    .icon  { font-size: 1.6rem; margin-bottom: 0.4rem; display: block; }
-    h4     { font-size: 0.78rem; font-weight: 600; margin: 0 0 0.2rem; color: var(--ps-text, #e8eaf0); }
-    p      { font-size: 0.68rem; color: var(--ps-muted, #6b7280); margin: 0; }
-
-    /* ── Preview card (loaded state) ── */
+    uwc-fileupload { display: block; }
     .preview {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      background: var(--ps-panel, #1a1e24);
-      border: 1px solid var(--ps-border2, #2e3440);
-      border-radius: var(--ps-radius, 6px);
-      padding: 0.6rem 0.75rem;
+      display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem;
+      background: var(--uwc-surface); border: 1px solid var(--uwc-border); border-radius: var(--uwc-radius-lg);
     }
-    .preview img {
-      width: 52px;
-      height: 52px;
-      object-fit: cover;
-      border-radius: 4px;
-      flex-shrink: 0;
-      background: var(--ps-bg, #0b0d0f);
-    }
-    .preview-info {
-      flex: 1;
-      min-width: 0;
-    }
-    .preview-name {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--ps-text, #e8eaf0);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .preview-ready {
-      font-size: 0.65rem;
-      color: var(--ps-accent, #22d3c8);
-      margin-top: 0.15rem;
-    }
-    .remove-btn {
-      flex-shrink: 0;
-      background: none;
-      border: 1px solid var(--ps-border2, #2e3440);
-      border-radius: 4px;
-      color: var(--ps-muted, #6b7280);
-      cursor: pointer;
-      font-size: 0.7rem;
-      padding: 0.25rem 0.5rem;
-      transition: border-color 0.15s, color 0.15s;
-      font-family: inherit;
-    }
-    .remove-btn:hover {
-      border-color: var(--ps-red, #ef4444);
-      color: var(--ps-red, #ef4444);
-    }
+    img { width: 52px; height: 52px; object-fit: cover; border-radius: var(--uwc-radius-md); flex-shrink: 0; background: var(--uwc-surface-sunken); }
+    .info { flex: 1; min-width: 0; }
+    .name { font-weight: 600; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `;
+
+  @property() icon = '';
+  @property() label = 'Drop file here';
+  @property() hint = 'or click to browse';
+  @property() accept = 'image/*';
+
+  @state() private _previewUrl = '';
+  @state() private _fileName = '';
+  @query('uwc-fileupload') private _up!: UploadEl;
 
   render() {
     const hasFile = Boolean(this._previewUrl);
     return html`
-      <!-- Empty state: drop zone -->
-      <div
-        class="zone ${this._dragging ? 'drag' : ''}"
-        ?hidden=${hasFile}
-        @dragover=${this._onDragOver}
-        @dragleave=${this._onDragLeave}
-        @drop=${this._onDrop}
-      >
-        <input type="file" .accept=${this.accept} @change=${this._onChange} />
-        <span class="icon">${this.icon}</span>
-        <h4>${this.label}</h4>
-        <p>${this.hint}</p>
-      </div>
+      <uwc-fileupload ?hidden=${hasFile} accept=${this.accept} customUpload
+        .showUploadButton=${false} .showCancelButton=${false}
+        dropLabel=${this.label} hint=${this.hint}
+        @uwc-select=${this._onSelect}></uwc-fileupload>
 
-      <!-- Loaded state: preview card -->
       <div class="preview" ?hidden=${!hasFile}>
-        <img src=${this._previewUrl} alt="preview" />
-        <div class="preview-info">
-          <div class="preview-name">${this._fileName}</div>
-          <div class="preview-ready">✓ Ready to process</div>
+        <img src=${this._previewUrl} alt="">
+        <div class="info">
+          <div class="name">${this._fileName}</div>
+          <uwc-tag value="Ready to process" severity="success" icon="check2" size="small" rounded></uwc-tag>
         </div>
-        <button class="remove-btn" @click=${this._onRemove} title="Remove and upload a new photo">✕ Remove</button>
-      </div>
-    `;
+        <uwc-button size="small" variant="secondary" outline icon="x-lg" label="Remove" @click=${this._onRemove}></uwc-button>
+      </div>`;
   }
 
-  /** Called externally when an image arrives via the event bus (e.g. "Send to Enhance") */
-  setPreview(name: string, url: string) {
+  /** Called when an image arrives via the event bus (e.g. "Send to Enhance"). */
+  setPreview(name: string, url: string): void {
     this._revoke();
-    this._fileName   = name;
+    this._fileName = name;
     this._previewUrl = url;
   }
 
-  /** Reset to empty state programmatically */
-  reset() {
+  reset(): void {
     this._revoke();
     this._previewUrl = '';
-    this._fileName   = '';
+    this._fileName = '';
+    this._up?.clear();
   }
 
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    this._revoke();
-  }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._revoke(); }
 
-  // ── Private ────────────────────────────────────────────────────────────────
-
-  private _onDragOver(e: DragEvent)  { e.preventDefault(); this._dragging = true; }
-  private _onDragLeave()             { this._dragging = false; }
-
-  private _onDrop(e: DragEvent) {
-    e.preventDefault();
-    this._dragging = false;
-    const file = e.dataTransfer?.files[0];
-    if (file) this._accept(file);
-  }
-
-  private _onChange(e: Event) {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (file) this._accept(file);
-  }
-
-  private _accept(file: File) {
+  private _onSelect = (e: Event): void => {
+    const file = (e as CustomEvent<{ files: File[] }>).detail.files?.[0];
+    if (!file) return;
     this._revoke();
     this._previewUrl = URL.createObjectURL(file);
-    this._fileName   = file.name;
+    this._fileName = file.name;
     this.dispatchEvent(new CustomEvent('ps-file-selected', { detail: { file }, bubbles: true, composed: true }));
-  }
+  };
 
-  private _onRemove() {
+  private _onRemove(): void {
     this.reset();
     this.dispatchEvent(new CustomEvent('ps-file-removed', { bubbles: true, composed: true }));
   }
 
-  private _revoke() {
+  private _revoke(): void {
     if (this._previewUrl.startsWith('blob:')) URL.revokeObjectURL(this._previewUrl);
   }
 }
 
-declare global {
-  interface HTMLElementTagNameMap { 'ps-drop-zone': PsDropZone; }
-}
+declare global { interface HTMLElementTagNameMap { 'ps-drop-zone': PsDropZone; } }

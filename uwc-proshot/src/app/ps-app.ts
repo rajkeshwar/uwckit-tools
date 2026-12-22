@@ -1,194 +1,117 @@
-import { LitElement, css } from 'lit';
+import { LitElement, html, css, type TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { customElement, state } from 'lit/decorators.js';
 import { engine } from '../core/engine.js';
 import type { IPlugin } from '../core/types.js';
+import type { FrameNavItem } from '../../../shared/tools-frame.js';
+import '../../../shared/tools-frame.js';
 import '../components/ps-notification-host.js';
 import '../components/ps-loader-overlay.js';
-import './ps-header.js';
 
+/** Bootstrap-icon per tool (the plugin `icon` glyphs are decorative text). */
+const NAV_ICON: Record<string, string> = {
+  'bg-studio': 'magic',
+  'smart-crop': 'crop',
+  'passport-print': 'person-vcard',
+  enhance: 'sliders',
+};
+
+/**
+ * ProShot shell — the shared Lumen `<tools-frame>` (sidebar · header · status
+ * bar) around the plugin workspaces. Light DOM so slots and global @uwckit
+ * styles apply directly; every plugin panel stays mounted (display toggled)
+ * so canvas pixels and loaded bitmaps survive tab switches.
+ */
 @customElement('ps-app')
 export class PsApp extends LitElement {
-  @state() private _activeTab   = 'bg-studio';
+  @state() private _activeTab = 'bg-studio';
   @state() private _plugins: IPlugin[] = [];
+  @state() private _statusMsg = 'Ready';
+  @state() private _statusActive = false;
   @state() private _loaderVisible = false;
-  @state() private _loaderTitle   = 'Loading AI Model';
-  @state() private _loaderDesc    = 'Please wait…';
-  @state() private _loaderSub     = 'Initialising…';
-  @state() private _loaderPct     = 0;
+  @state() private _loaderTitle = 'Loading AI Model';
+  @state() private _loaderDesc = 'Please wait…';
+  @state() private _loaderSub = 'Initialising…';
+  @state() private _loaderPct = 0;
 
-  private _notifHost!: any;
+  private _notifHost!: { push(msg: string, type?: string): void } | null;
 
-  connectedCallback() {
+  static styles = css``;
+  createRenderRoot(): HTMLElement { return this; }
+
+  connectedCallback(): void {
     super.connectedCallback();
     this._plugins = engine.getPlugins();
 
-    engine.bus.on('tab:switch',    ({ tabId }) => { this._activeTab = tabId; });
-    engine.bus.on('notify',        ({ msg, type }) => this._notifHost?.push(msg, type));
-    engine.bus.on('loader:show',   ({ title, desc }) => {
-      this._loaderTitle = title;
-      this._loaderDesc  = desc;
-      this._loaderSub   = 'Initialising…';
-      this._loaderPct   = 0;
-      this._loaderVisible = true;
+    engine.bus.on('tab:switch', ({ tabId }) => { this._activeTab = tabId; });
+    engine.bus.on('status:update', ({ msg, active }) => { this._statusMsg = msg; this._statusActive = active; });
+    engine.bus.on('notify', ({ msg, type }) => this._notifHost?.push(msg, type));
+    engine.bus.on('loader:show', ({ title, desc }) => {
+      this._loaderTitle = title; this._loaderDesc = desc; this._loaderSub = 'Initialising…';
+      this._loaderPct = 0; this._loaderVisible = true;
     });
-    engine.bus.on('loader:update', ({ pct, msg }) => {
-      this._loaderPct = pct;
-      this._loaderSub = msg;
-    });
-    engine.bus.on('loader:hide',   () => { this._loaderVisible = false; });
+    engine.bus.on('loader:update', ({ pct, msg }) => { this._loaderPct = pct; this._loaderSub = msg; });
+    engine.bus.on('loader:hide', () => { this._loaderVisible = false; });
 
-    // Default to first plugin
-    if (this._plugins.length > 0) this._activeTab = this._plugins[0].id;
+    const hash = location.hash.replace('#', '');
+    const first = this._plugins.find((p) => p.id === hash) ?? this._plugins[0];
+    if (first) this._activeTab = first.id;
   }
 
-  protected firstUpdated() {
-    this._notifHost = this.shadowRoot?.querySelector('ps-notification-host');
+  protected firstUpdated(): void {
+    this._notifHost = this.querySelector('ps-notification-host') as typeof this._notifHost;
   }
 
-  static styles = css`
-    :host {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-      font-family: var(--ps-font-body, 'Plus Jakarta Sans', sans-serif);
-      background: var(--ps-bg, #0b0d0f);
-      color: var(--ps-text, #e8eaf0);
+  private get _nav(): FrameNavItem[] {
+    return [{
+      id: 'grp-tools', label: 'Photo tools', icon: 'camera',
+      items: this._plugins.map((p) => ({ id: p.id, label: p.label, icon: NAV_ICON[p.id] ?? 'image' })),
+    }];
+  }
+
+  private _go(id: string): void {
+    if (this._plugins.some((p) => p.id === id)) {
+      engine.switchTab(id);
+      history.replaceState(null, '', `#${id}`);
     }
+  }
 
-    .workspaces {
-      flex: 1;
-      overflow: hidden;
-      min-height: 0;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .workspace {
-      display: none;
-      flex: 1;
-      overflow: hidden;
-      min-height: 0;
-    }
-    .workspace.active {
-      display: flex;
-    }
-
-    /* ── Mobile bottom nav ── */
-    .mobile-nav {
-      display: none;
-      /* Fixed to viewport bottom so it never scrolls away */
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: var(--ps-surface, #13161a);
-      border-top: 1px solid var(--ps-border, #252a32);
-      z-index: 500;
-      height: 56px;
-    }
-    .mnav-btn {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.15rem;
-      font-size: 0.55rem;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--ps-muted, #6b7280);
-      border: none;
-      background: none;
-      cursor: pointer;
-      transition: color 0.15s;
-      font-family: inherit;
-      padding: 0;
-    }
-    .mnav-btn .icon { font-size: 1.1rem; line-height: 1; }
-    .mnav-btn.active { color: var(--ps-accent, #22d3c8); }
-
-    @media (max-width: 767px) {
-      /* Host becomes a normal block — its child .workspace scrolls */
-      :host {
-        display: block;
-        height: auto;
-        min-height: 100dvh;
-        overflow: visible;
-      }
-
-      .workspaces {
-        display: block;
-        overflow: visible;
-        min-height: unset;
-      }
-
-      /* Active workspace scrolls vertically; 56px bottom padding clears the fixed nav */
-      .workspace.active {
-        display: block;
-        overflow-y: auto;
-        min-height: calc(100dvh - 48px); /* 48px = header height approx */
-        padding-bottom: 64px;            /* clear fixed nav + breathing room */
-        -webkit-overflow-scrolling: touch;
-      }
-
-      /* Show mobile nav */
-      .mobile-nav { display: flex; }
-    }
-  `;
-
-  render() {
-    /**
-     * IMPORTANT: Lit's html`` tag cannot interpolate dynamic element tag names.
-     * We use staticHtml + unsafeStatic from 'lit/static-html.js' for that purpose.
-     *
-     * All plugin panels are always mounted in the DOM (display toggled via CSS).
-     * This preserves component state (canvas pixels, loaded bitmaps, etc.)
-     * when the user switches tabs.
-     */
+  render(): TemplateResult {
+    const active = this._plugins.find((p) => p.id === this._activeTab);
     return staticHtml`
-      <ps-header .plugins=${this._plugins}></ps-header>
+      <style>
+        ps-app { display: block; }
+        ps-app .ps-workspaces { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--uwc-surface-sunken); }
+        ps-app .ps-workspace { display: none; flex: 1; min-height: 0; overflow: hidden; }
+        ps-app .ps-workspace.active { display: flex; }
+        ps-app .ps-crumb { display: inline-flex; align-items: center; gap: .6rem; font: 700 1rem var(--uwc-font-display); }
+        @media (max-width: 767px) { ps-app .ps-workspace.active { overflow-y: auto; display: block; } }
+      </style>
+      <tools-frame module="proshot" .active=${this._activeTab} .nav=${this._nav}
+        @frame-nav=${(e: Event) => this._go((e as CustomEvent<{ id: string }>).detail.id)}>
 
-      <div class="workspaces">
-        ${this._plugins.map(p => {
-          const tag = unsafeStatic(p.getPanelTag());
-          return staticHtml`
-            <div class="workspace ${this._activeTab === p.id ? 'active' : ''}">
-              <${tag}></${tag}>
-            </div>
-          `;
-        })}
-      </div>
+        <span slot="header-start" class="ps-crumb">
+          <strong>${active?.label ?? 'ProShot'}</strong>
+          <uwc-tag value="Runs on your device" severity="success" icon="shield-lock" rounded size="small"></uwc-tag>
+        </span>
 
-      <!-- Mobile bottom nav -->
-      <nav class="mobile-nav">
-        ${this._plugins.map(p => staticHtml`
-          <button
-            class="mnav-btn ${this._activeTab === p.id ? 'active' : ''}"
-            @click=${() => engine.switchTab(p.id)}
-          >
-            <span class="icon">${p.icon}</span>
-            ${p.label}
-          </button>
-        `)}
-      </nav>
+        <div class="ps-workspaces">
+          ${this._plugins.map((p) => {
+            const tag = unsafeStatic(p.getPanelTag());
+            return staticHtml`<div class="ps-workspace ${this._activeTab === p.id ? 'active' : ''}"><${tag}></${tag}></div>`;
+          })}
+        </div>
 
-      <!-- AI Loader -->
+        <span slot="status-start">${this._statusMsg}</span>
+        <uwc-tag slot="status-end" value=${this._statusActive ? 'Working…' : 'Idle'} severity=${this._statusActive ? 'info' : 'success'} dot size="small"></uwc-tag>
+      </tools-frame>
+
       <ps-loader-overlay
-        ?visible=${this._loaderVisible}
-        .title=${this._loaderTitle}
-        .desc=${this._loaderDesc}
-        .sub=${this._loaderSub}
-        .progress=${this._loaderPct}
-      ></ps-loader-overlay>
-
-      <!-- Toast notifications -->
+        ?visible=${this._loaderVisible} .title=${this._loaderTitle} .desc=${this._loaderDesc}
+        .sub=${this._loaderSub} .progress=${this._loaderPct}></ps-loader-overlay>
       <ps-notification-host></ps-notification-host>
     `;
   }
 }
 
-declare global {
-  interface HTMLElementTagNameMap { 'ps-app': PsApp; }
-}
+declare global { interface HTMLElementTagNameMap { 'ps-app': PsApp; } }

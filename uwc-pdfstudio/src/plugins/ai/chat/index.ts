@@ -8,7 +8,7 @@ import '../../../ui/index.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
-  id: 'ai-chat', name: 'Chat w/ PDF', icon: 'chat', tag: 'uwc-plugin-chat',
+  id: 'ai-chat', name: 'Chat w/ PDF', icon: 'chat-dots', tag: 'uwc-plugin-chat',
   description: 'Ask questions about your document. Full conversation history. Nothing leaves your device.',
   category: 'ai', order: 2,
 };
@@ -24,7 +24,7 @@ export class UwcPluginChat extends LitElement {
     :host { display: block; }
     .drop-row  { max-width: 600px; display: flex; gap: var(--uwc-space-3); flex-wrap: wrap; align-items: flex-end; }
     .drop-wrap { flex: 1; min-width: 260px; }
-    .doc-info  { font-size: var(--uwc-text-sm); color: var(--uwc-text-secondary); margin-top: var(--uwc-space-2); }
+    .doc-info  { font-size: var(--ps-text-sm); color: var(--uwc-text-secondary); margin-top: var(--uwc-space-2); }
 
     .chat-container {
       margin-top: var(--uwc-space-4); max-width: 780px;
@@ -37,14 +37,14 @@ export class UwcPluginChat extends LitElement {
       max-height: 420px; min-height: 180px;
     }
     .chat-messages::-webkit-scrollbar { width: 5px; }
-    .chat-messages::-webkit-scrollbar-thumb { background: var(--uwc-border-strong); border-radius: 3px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--ps-border-strong); border-radius: 3px; }
 
     .msg { display: flex; flex-direction: column; gap: 0; max-width: 78%; }
     .msg.user      { align-self: flex-end;   align-items: flex-end; }
     .msg.assistant { align-self: flex-start; align-items: flex-start; }
     .msg-bubble {
       padding: 7px 12px;
-      font-size: var(--uwc-text-sm);
+      font-size: var(--ps-text-sm);
       line-height: 1.4; word-break: break-word;
     }
     /* User bubble — tail at bottom-right */
@@ -54,12 +54,12 @@ export class UwcPluginChat extends LitElement {
     }
     /* AI bubble — tail at bottom-left */
     .msg.assistant .msg-bubble {
-      background: var(--uwc-bg-subtle); color: var(--uwc-text-primary);
+      background: var(--uwc-surface-sunken); color: var(--uwc-text);
       border-radius: 18px 18px 18px 4px;
       border: 1px solid var(--uwc-border);
     }
-    .msg.assistant .msg-bubble.streaming { border-color: var(--uwc-color-ai); background: var(--uwc-color-ai-light); }
-    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--uwc-color-ai); }
+    .msg.assistant .msg-bubble.streaming { border-color: var(--ps-ai); background: var(--ps-ai-soft); }
+    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--ps-ai); }
 
     .typing-dots {
       display: inline-block;
@@ -71,43 +71,35 @@ export class UwcPluginChat extends LitElement {
     @keyframes dot-wave {
       /* Left dot highlights first */
       0% {
-        background: var(--uwc-text-disabled);
+        background: var(--ps-text-disabled);
         box-shadow: -13px 0 0 var(--uwc-color-primary),
-                    13px 0 0 var(--uwc-text-disabled);
+                    13px 0 0 var(--ps-text-disabled);
       }
       /* Middle dot highlights */
       33% {
         background: var(--uwc-color-primary);
-        box-shadow: -13px 0 0 var(--uwc-text-disabled),
-                    13px 0 0 var(--uwc-text-disabled);
+        box-shadow: -13px 0 0 var(--ps-text-disabled),
+                    13px 0 0 var(--ps-text-disabled);
       }
       /* Right dot highlights */
       66% {
-        background: var(--uwc-text-disabled);
-        box-shadow: -13px 0 0 var(--uwc-text-disabled),
+        background: var(--ps-text-disabled);
+        box-shadow: -13px 0 0 var(--ps-text-disabled),
                     13px 0 0 var(--uwc-color-primary);
       }
       /* Reset */
       100% {
-        background: var(--uwc-text-disabled);
+        background: var(--ps-text-disabled);
         box-shadow: -13px 0 0 var(--uwc-color-primary),
-                    13px 0 0 var(--uwc-text-disabled);
+                    13px 0 0 var(--ps-text-disabled);
       }
     }
 
     .chat-input-row {
       display: flex; gap: var(--uwc-space-2); padding: var(--uwc-space-3) var(--uwc-space-4);
-      border-top: 1px solid var(--uwc-border); background: var(--uwc-bg-subtle);
+      border-top: 1px solid var(--uwc-border); background: var(--uwc-surface-sunken);
     }
-    .chat-input {
-      flex: 1; padding: var(--uwc-space-2) var(--uwc-space-3);
-      border: 1.5px solid var(--uwc-border); border-radius: var(--uwc-radius-md);
-      font-family: var(--uwc-font); font-size: var(--uwc-text-sm);
-      color: var(--uwc-text-primary); background: var(--uwc-surface);
-      resize: none; min-height: 36px; max-height: 100px; overflow-y: auto;
-    }
-    .chat-input:focus { outline: none; border-color: var(--uwc-color-primary); }
-    .chat-input:disabled { opacity: .5; cursor: not-allowed; }
+    .chat-input { flex: 1; min-width: 0; --uwc-textarea-min-height: 2.4rem; }
   `;
 
   @state() private _docText    = '';
@@ -120,7 +112,7 @@ export class UwcPluginChat extends LitElement {
   @state() private _streamBuf  = '';
 
   @query('.chat-messages') private _msgArea!: HTMLDivElement;
-  @query('.chat-input')    private _input!:   HTMLTextAreaElement;
+  @query('.chat-input')    private _input!:   HTMLElement;
 
   private _scroll() { requestAnimationFrame(() => { if (this._msgArea) this._msgArea.scrollTop = this._msgArea.scrollHeight; }); }
 
@@ -133,10 +125,10 @@ export class UwcPluginChat extends LitElement {
       <!-- Load document -->
       <div class="drop-row">
         <div class="drop-wrap">
-          <uwc-file-drop accept=".pdf" label="Drop a PDF to chat with"
+          <ps-file-drop accept=".pdf" label="Drop a PDF to chat with"
             hint="Digital PDFs only — use OCR tool for scanned docs"
             @files-selected="${this._loadDoc}">
-          </uwc-file-drop>
+          </ps-file-drop>
         </div>
       </div>
       ${this._docName ? html`
@@ -167,15 +159,14 @@ export class UwcPluginChat extends LitElement {
         </div>
 
         <div class="chat-input-row">
-          <textarea class="chat-input" rows="1"
+          <uwc-textarea class="chat-input" fluid autoResize rows="1"
             placeholder="${canChat ? 'Ask something about the document… (Enter to send)' : 'Load a PDF and AI model to start chatting'}"
             ?disabled="${!canChat}"
             .value="${this._inputVal}"
-            @input="${(e: Event) => this._inputVal = (e.target as HTMLTextAreaElement).value}"
+            @uwc-input="${(e: CustomEvent) => this._inputVal = e.detail.value}"
             @keydown="${(e: KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this._send(); } }}"
-          ></textarea>
-          <uwc-button variant="ai" ?disabled="${!canChat}" ?loading="${this._thinking}" @click="${this._send}">
-            <uwc-icon name="arrow" slot="icon" size="16"></uwc-icon>
+          ></uwc-textarea>
+          <uwc-button variant="help" ?disabled="${!canChat}" ?loading="${this._thinking}" @click="${this._send}" icon="arrow-right">
             Send
           </uwc-button>
         </div>

@@ -35,35 +35,11 @@ export class UwcPluginTranslate extends LitElement {
     .form-area  { max-width: 600px; display: flex; flex-direction: column; gap: var(--uwc-space-4); }
     .drop-wrap  { max-width: 600px; }
     .field      { display: flex; flex-direction: column; gap: var(--uwc-space-1); }
-    .field-label { font-size: var(--uwc-text-sm); font-weight: var(--uwc-weight-medium); color: var(--uwc-text-secondary); }
-    select {
-      height: var(--uwc-btn-height-md); padding: 0 var(--uwc-space-3);
-      border: 1.5px solid var(--uwc-border); border-radius: var(--uwc-radius-md);
-      background-color: var(--uwc-surface); color: var(--uwc-text-primary);
-      font-family: var(--uwc-font); font-size: var(--uwc-text-sm); cursor: pointer;
-      max-width: 280px;
-    }
-    select:focus { outline: none; border-color: var(--uwc-color-primary); }
-    textarea {
-      width: 100%; padding: var(--uwc-space-3); border: 1.5px solid var(--uwc-border);
-      border-radius: var(--uwc-radius-md); font-family: var(--uwc-font);
-      font-size: var(--uwc-text-sm); color: var(--uwc-text-primary);
-      background: var(--uwc-surface); resize: vertical; min-height: 120px;
-      box-sizing: border-box;
-    }
-    textarea:focus { outline: none; border-color: var(--uwc-color-primary); }
-    .actions    { margin-top: var(--uwc-space-4); display: flex; gap: var(--uwc-space-3); flex-wrap: wrap; }
-    .output-area {
-      margin-top: var(--uwc-space-5); padding: var(--uwc-space-5);
-      background: var(--uwc-surface); border: 1px solid var(--uwc-border);
-      border-radius: var(--uwc-radius-lg); font-size: var(--uwc-text-base);
-      line-height: var(--uwc-leading-relaxed); white-space: pre-wrap;
-      max-width: 780px; color: var(--uwc-text-primary); min-height: 80px;
-    }
-    .output-area.streaming { border-color: var(--uwc-color-ai); background: var(--uwc-color-ai-light); }
-    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--uwc-color-ai); }
+    .field-label { font-size: var(--ps-text-sm); font-weight: var(--ps-weight-medium); color: var(--uwc-text-secondary); }
+    .output-area.streaming { border-color: var(--ps-ai); background: var(--ps-ai-soft); }
+    .cursor::after { content: '▊'; animation: blink .7s step-end infinite; color: var(--ps-ai); }
     @keyframes blink { 50% { opacity: 0; } }
-    .status { margin-top: var(--uwc-space-3); font-size: var(--uwc-text-sm); color: var(--uwc-text-tertiary); }
+    .status { margin-top: var(--uwc-space-3); font-size: var(--ps-text-sm); color: var(--uwc-text-muted); }
   `;
 
   @state() private _file:     File | null = null;
@@ -82,43 +58,39 @@ export class UwcPluginTranslate extends LitElement {
 
       <div class="form-area">
         <div class="drop-wrap">
-          <uwc-file-drop accept=".pdf" label="Drop a PDF to translate"
+          <ps-file-drop accept=".pdf" label="Drop a PDF to translate"
             hint="For scanned PDFs, run OCR first then use Custom scope"
             @files-selected="${(e: CustomEvent) => { this._file = (e.detail as File[])[0] ?? null; this._output = ''; this._docxBlob = null; }}">
-          </uwc-file-drop>
+          </ps-file-drop>
         </div>
 
         <div class="field">
           <div class="field-label">Target language</div>
-          <select @change="${(e: Event) => this._lang = (e.target as HTMLSelectElement).value}">
-            ${TARGET_LANGS.map(l => html`<option ?selected="${l === this._lang}">${l}</option>`)}
-          </select>
+          <uwc-dropdown fluid filter .options="${TARGET_LANGS.map(l => ({ label: l, value: l }))}" .value="${this._lang}"
+            @uwc-change="${(e: CustomEvent) => this._lang = e.detail.value}"></uwc-dropdown>
         </div>
 
         <div class="field">
           <div class="field-label">Scope</div>
-          <select @change="${(e: Event) => this._scope = (e.target as HTMLSelectElement).value}">
-            ${SCOPES.map(s => html`<option value="${s.value}" ?selected="${s.value === this._scope}">${s.label}</option>`)}
-          </select>
+          <uwc-dropdown fluid .options="${SCOPES.map(s => ({ label: s.label, value: s.value }))}" .value="${this._scope}"
+            @uwc-change="${(e: CustomEvent) => this._scope = e.detail.value}"></uwc-dropdown>
         </div>
 
         ${this._scope === 'custom' ? html`
         <div class="field">
           <div class="field-label">Text to translate</div>
-          <textarea placeholder="Paste text here…" .value="${this._custom}"
-            @input="${(e: Event) => this._custom = (e.target as HTMLTextAreaElement).value}"></textarea>
+          <uwc-textarea fluid rows="6" placeholder="Paste text here…" .value="${this._custom}"
+            @uwc-input="${(e: CustomEvent) => this._custom = e.detail.value}"></uwc-textarea>
         </div>` : ''}
       </div>
 
       <div class="actions">
-        <uwc-button variant="ai" ?disabled="${this._busy || (!this._file && this._scope !== 'custom')}" ?loading="${this._busy}"
-          @click="${this._translate}">
-          <uwc-icon name="translate" slot="icon" size="16"></uwc-icon>
+        <uwc-button variant="help" ?disabled="${this._busy || (!this._file && this._scope !== 'custom')}" ?loading="${this._busy}"
+          @click="${this._translate}" icon="translate">
           Translate (Local AI)
         </uwc-button>
         ${this._docxBlob ? html`
-          <uwc-button variant="secondary" @click="${this._downloadDocx}">
-            <uwc-icon name="download" slot="icon" size="16"></uwc-icon>
+          <uwc-button variant="secondary" @click="${this._downloadDocx}" icon="download">
             Export translated.docx
           </uwc-button>` : ''}
       </div>

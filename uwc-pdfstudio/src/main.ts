@@ -3,10 +3,10 @@
  * Import order: core services → UI → PDF plugins → AI plugins → app shell
  */
 
-// 1. Core services
-import './core/ThemeService.js';
+// 1. Core services (theme/scheme is owned by the shared <tools-frame>)
 
 // 2. UI design system
+import '../../shared/tools-frame.js';
 import './ui/index.js';
 
 // 3. PDF Plugins — each self-registers with PluginRegistry on import
@@ -30,7 +30,6 @@ import './app/uwc-info-dialog.js';
 // 6. Public API for external / framework consumers
 export { PluginRegistry } from './core/PluginRegistry.js';
 export { PDFEngine, pdfEngine } from './core/PDFEngine.js';
-export { themeService } from './core/ThemeService.js';
 export { aiEngine } from './core/AIEngine.js';
 export * from './core/interfaces/index.js';
 export * from './ui/index.js';
