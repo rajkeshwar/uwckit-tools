@@ -26,8 +26,10 @@ bc-app,bc-toolbar,bc-dialogs{display:contents}
 .fmt-sep{width:1px;height:1.2rem;background:var(--uwc-border);margin:0 .35rem}
 
 /* ═══════════════ WORKSPACE ═══════════════ */
-#inspector-panel{display:flex;flex-direction:column;min-height:0;overflow:auto;background:var(--uwc-surface);border-left:1px solid var(--uwc-border)}
-bc-inspector{display:block;padding:.75rem}
+#inspector-panel{display:flex;flex-direction:column;min-height:0;overflow:auto;background:var(--uwc-surface);border-left:1px solid var(--uwc-border);text-align:left}
+.pv-head{display:flex;align-items:center;gap:.6rem;padding:.55rem 1rem;flex-shrink:0;background:var(--uwc-surface-sunken)}
+.pv-head .pv-mode{margin-left:auto}
+bc-inspector{display:block;padding:1rem}
 .insp-body{padding-top:.5rem}
 #workspace{flex:1;min-height:0;position:relative}
 #main{height:100%;--uwc-splitter-border:none;--uwc-splitter-radius:0}
@@ -39,11 +41,11 @@ bc-inspector{display:block;padding:.75rem}
 .panel-badges{display:flex;align-items:center;gap:.4rem}
 #editor{flex:1;background:var(--uwc-surface);color:var(--uwc-text);border:none;outline:none;resize:none;padding:1.1rem 1.25rem;font-family:var(--uwc-font-mono);font-size:.82rem;line-height:1.75;tab-size:2;overflow-y:auto}
 #editor:focus-visible{box-shadow:inset 0 0 0 2px var(--uwc-primary-line)}
-#preview-scroll{flex:1;overflow-y:auto;background:var(--uwc-surface-sunken);padding:1.5rem 1.1rem;display:flex;flex-direction:column}
+#preview-scroll{flex:1;overflow-y:auto;background:var(--uwc-surface-sunken);padding:1.25rem 1.1rem 2rem;display:flex;flex-direction:column;gap:1.25rem}
 html[data-uwc-color-scheme="dark"] #preview-scroll{background:#2a2f4a}
 
 /* ═══════════════ BOOK PAGES ═══════════════ */
-.book-page{width:100%;max-width:800px;margin:0 auto;background:#fff;box-shadow:0 2px 20px rgba(0,0,0,.35);border-radius:2px;position:relative}
+.book-page{flex:none;width:100%;max-width:var(--pw,800px);margin:0 auto;background:#fff;box-shadow:0 2px 20px rgba(0,0,0,.35);border-radius:2px;position:relative}
 .book-page:last-child{margin-bottom:0}
 .page-inner{padding:var(--bm,2.4cm);padding-bottom:calc(var(--bm,2.4cm) + 26px);position:relative;z-index:1}
 .page-footer{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:9.5px;color:#aaa;font-family:'Sora',sans-serif;z-index:2}
@@ -53,6 +55,13 @@ html[data-uwc-color-scheme="dark"] #preview-scroll{background:#2a2f4a}
 .watermark-layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:0;pointer-events:none;overflow:hidden;opacity:var(--wm-op,0.12)}
 .watermark-layer img{max-width:65%;max-height:65%;opacity:.12;object-fit:contain}
 .wm-rotate img{transform:rotate(-45deg)}
+/* Paged sheets render at true paper width (so text wraps as in print) and are scaled to fit
+   the column with zoom; they are at least one sheet tall and grow for oversized blocks. */
+.book-page.paged{aspect-ratio:auto;width:var(--pw,800px);max-width:none;min-height:calc(var(--pw,800px) * var(--ph,1.414));zoom:var(--pz,1)}
+#preview-scroll.measuring .book-page.paged{zoom:1}
+.running-head{position:absolute;top:calc(var(--bm,2.4cm) * .45);left:var(--bm,2.4cm);right:var(--bm,2.4cm);z-index:2;padding-bottom:3px;border-bottom:1px solid rgba(0,0,0,.12);font:600 8.5px 'Sora',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a8fa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watermark-layer.wm-text{opacity:.07}
+.watermark-layer.wm-text span{font:800 clamp(2rem,8vw,4.5rem)/1 'DM Serif Display',Georgia,serif;letter-spacing:.08em;color:#1a1d2e;transform:rotate(-32deg)}
 
 /* ═══════════════ THEME: CLASSIC ═══════════════ */
 .theme-classic{font-family:'Crimson Pro',Georgia,serif;font-size:var(--bf,11.5pt);line-height:1.85;color:#1a1a1a}
@@ -228,7 +237,7 @@ kbd{background:#f1f1f1;border:1px solid #ccc;border-bottom:2px solid #aaa;border
 .print-tip-actions{display:flex;gap:9px;justify-content:flex-end}
 
 /* ═══════════════ STATUS BAR ═══════════════ */
-#statusbar{display:flex;align-items:center;gap:.6rem}
+#statusbar{display:flex;align-items:center;gap:1.25rem}
 .status-dot{width:6px;height:6px;border-radius:50%;background:var(--uwc-color-success);flex-shrink:0}
 #status-msg{transition:color .25s;color:var(--uwc-text-muted)}
 #status-msg.ok{color:var(--uwc-color-success)}
@@ -256,7 +265,7 @@ html[data-uwc-color-scheme="light"] .ai-hero{background:linear-gradient(135deg,#
   bc-app.mv-settings #inspector-panel{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0}
   #editor{font-size:.9rem;padding:.75rem}
   #preview-scroll{padding:.75rem .5rem 1.5rem}
-  #statusbar #status-msg{display:none}
+  #statusbar #status-msg,#statusbar #sb-read{display:none}
 }
 
 /* ═══════════════ PRINT ═══════════════ */

@@ -3,10 +3,12 @@ import { customElement, state, query } from 'lit/decorators.js';
 import { engine } from '../../core/engine.js';
 import { applyEnhancement, downloadCanvas, bitmapFromFile } from '../../core/image-utils.js';
 import type { PillDef, EnhanceParams } from '../../core/types.js';
-import '../../components/ps-drop-zone.js';
 import '../../components/ps-slider.js';
 import '../../components/ps-preset-pills.js';
 import '../../components/ps-collapsible-sidebar.js';
+import '../../components/ps-tabbar.js';
+import '../../components/ps-session-bar.js';
+import { PANEL_OVERRIDES } from '../../components/panel-styles.js';
 
 const PRESETS: Record<string, EnhanceParams> = {
   natural: { brightness: 103, contrast: 102, saturation: 105, warmth: 5,   sharpen: 0.5, blur: 0,   vignette: 10 },
@@ -36,38 +38,31 @@ export class PsEnhancePanel extends LitElement {
   @state() private _hasResult     = false;
 
   @query('#e-canvas')       private _canvas!: HTMLCanvasElement;
-  @query('ps-drop-zone')    private _dropZone!: any;
 
   private _sourceBmp: ImageBitmap | null = null;
 
   connectedCallback() {
     super.connectedCallback();
+    engine.bus.on('view:change', () => { if (this._sourceBmp) this._apply(); });
+    engine.bus.on('session:photo', ({ bmp }) => { this._loadSource(bmp); });
+    engine.bus.on('export:request', ({ kind }) => { if (engine.state.activeTab === 'enhance') this._download(kind); });
     engine.bus.on('send:to-enhance', ({ bmp }) => {
       this._loadSource(bmp);
-      this.updateComplete.then(() => {
-        const c = document.createElement('canvas');
-        c.width = bmp.width; c.height = bmp.height;
-        c.getContext('2d')!.drawImage(bmp, 0, 0);
-        this._dropZone?.setPreview('From BG Studio', c.toDataURL('image/jpeg', 0.5));
-      });
     });
   }
 
-  static styles = css`
+  static styles = [css`
     :host { display: flex; flex: 1; overflow: hidden; min-height: 0; }
     [hidden] { display: none !important; }
 
-    .split { display: grid; grid-template-columns: 320px 1fr; height: 100%; width: 100%; overflow: hidden; }
+    @media (min-width: 768px) { ps-collapsible-sidebar { order: 2; border-right: 0; border-left: 1px solid var(--uwc-border); } .canvas-area { order: 1; } }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: 100%; width: 100%; overflow: hidden; }
     .section { padding: 1rem 1.1rem; border-bottom: 1px solid var(--ps-border,#252a32); }
     .section-title { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ps-muted,#6b7280); margin-bottom: 0.75rem; }
 
     .canvas-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--ps-bg,#0b0d0f); min-width: 0; }
     .canvas-toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--ps-border,#252a32); background: var(--ps-surface,#13161a); flex-shrink: 0; flex-wrap: wrap; }
     .canvas-body { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 2rem; }
-
-    .chip { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-    .chip-cyan  { background: color-mix(in srgb, var(--uwc-color-primary) 12%, transparent); color: var(--ps-accent,#22d3c8); border: 1px solid color-mix(in srgb, var(--uwc-color-primary) 28%, transparent); }
-    .chip-amber { background: color-mix(in srgb, var(--uwc-color-warning) 14%, transparent); color: var(--ps-amber,#f59e0b);  border: 1px solid color-mix(in srgb, var(--uwc-color-warning) 30%, transparent); }
 
     .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ps-muted,#6b7280); gap: 1rem; min-height: 300px; min-width: 360px; max-width: 480px; border-radius: 8px; border: 1.5px dashed var(--ps-border2,#2e3440); text-align: center; padding: 2rem; }
     .placeholder .big { font-size: 3rem; opacity: 0.3; }
@@ -84,20 +79,31 @@ export class PsEnhancePanel extends LitElement {
     @media (max-width: 767px) {
       .split { display: flex; flex-direction: column; height: auto; }
     }
-  `;
+  `, PANEL_OVERRIDES];
 
   render() {
     const p = this._params;
     return html`
-      <div class="split">
-        <ps-collapsible-sidebar>
-          <div class="section">
-            <div class="section-title">Upload or Use Current</div>
-            <ps-drop-zone label="Drop photo here"
-              hint='Or use "Send to Enhance" from BG Studio'
-              @ps-file-selected=${this._onFile}
-              @ps-file-removed=${this._onFileRemoved}
-            ></ps-drop-zone>
+      <uwc-splitter class="split" state-key="ps-split">
+        <uwc-splitter-panel size="68" min-size="45">
+          <div class="canvas-area">
+          <div class="canvas-toolbar"><span class="spacer"></span></div>
+          <div class="canvas-body">
+            <div class="placeholder" ?hidden=${this._hasResult}>
+              <uwc-icon class="big" name="sliders" size="3rem"></uwc-icon>
+              <p>Add a photo in the Session bar to enhance tone, color, sharpness, and skin smoothing.</p>
+            </div>
+            <div class="img-frame" ?hidden=${!this._hasResult}>
+              <canvas id="e-canvas"></canvas>
+            </div>
+          </div>
+          <ps-session-bar></ps-session-bar>
+        </div>
+        </uwc-splitter-panel>
+        <uwc-splitter-panel size="32" min-size="24">
+          <ps-collapsible-sidebar>
+          <ps-tabbar></ps-tabbar>
+          <div class="section" style="padding-top:.75rem !important">
           </div>
 
           <div class="section">
@@ -131,27 +137,9 @@ export class PsEnhancePanel extends LitElement {
               @ps-change=${(e: CustomEvent) => this._setParam('vignette', e.detail.value)}></ps-slider>
           </div>
 
-          <div class="section">
-            <uwc-button fluid variant="success" icon="download" ?disabled=${!this._hasSource} @click=${this._download}>Download Enhanced</uwc-button>
-          </div>
         </ps-collapsible-sidebar>
-
-        <div class="canvas-area">
-          <div class="canvas-toolbar">
-            <span class="chip chip-cyan"><uwc-icon name="sliders"></uwc-icon> Enhance &amp; Polish</span>
-            <span class="chip chip-amber">All processing done locally</span>
-          </div>
-          <div class="canvas-body">
-            <div class="placeholder" ?hidden=${this._hasResult}>
-              <uwc-icon class="big" name="sliders" size="3rem"></uwc-icon>
-              <p>Upload a photo to enhance tone, color, sharpness, and skin smoothing.</p>
-            </div>
-            <div class="img-frame" ?hidden=${!this._hasResult}>
-              <canvas id="e-canvas"></canvas>
-            </div>
-          </div>
-        </div>
-      </div>
+        </uwc-splitter-panel>
+      </uwc-splitter>
     `;
   }
 
@@ -175,6 +163,7 @@ export class PsEnhancePanel extends LitElement {
   }
 
   private _setParam(key: keyof EnhanceParams, value: number): void {
+    engine.state.enhanced = true;
     this._params = { ...this._params, [key]: value };
     this._activePreset = '';
     this._apply();
@@ -193,15 +182,16 @@ export class PsEnhancePanel extends LitElement {
     if (!this._sourceBmp) return;
     this.updateComplete.then(() => {
       if (this._canvas) {
+        if (engine.state.view === 'before') { this._canvas.width = this._sourceBmp!.width; this._canvas.height = this._sourceBmp!.height; this._canvas.getContext('2d')!.drawImage(this._sourceBmp!, 0, 0); this._hasResult = true; return; }
         applyEnhancement(this._canvas, this._sourceBmp!, this._params);
         this._hasResult = true;
       }
     });
   }
 
-  private _download(): void {
-    if (this._canvas) {
-      downloadCanvas(this._canvas, 'proshot-enhanced.png');
+  private _download(kind: string = 'png'): void {
+    if (this._canvas && this._hasSource) {
+      downloadCanvas(this._canvas, kind === 'jpg' ? 'proshot-enhanced.jpg' : 'proshot-enhanced.png', kind === 'jpg' ? 'image/jpeg' : 'image/png');
       engine.notify('Downloaded!', 'success');
     }
   }

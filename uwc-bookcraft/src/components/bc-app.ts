@@ -12,6 +12,8 @@ import './bc-toolbar.js';
 import './bc-dialogs.js';
 import './bc-inspector.js';
 
+interface DialogEl extends HTMLElement { show(): void; hide(): void; }
+
 export class BcApp extends LitElement {
   createRenderRoot(): HTMLElement { return this; }
 
@@ -21,34 +23,55 @@ export class BcApp extends LitElement {
   }
 
   firstUpdated(): void {
+    // Set once, imperatively: Lit re-applies array bindings on every render, which would
+    // overwrite the live book title the controller writes into the breadcrumb.
+    (this.querySelector('#crumbs') as (HTMLElement & { model?: unknown }) | null)!.model = [{ label: 'BookCraft' }, { label: 'Untitled book' }];
     // Wait for child custom elements to render their light DOM, then init.
     requestAnimationFrame(() => requestAnimationFrame(() => controller.init()));
   }
 
-  private nav: FrameNavItem[] = [
-    { id: 'write', label: 'Write', icon: 'pencil-square', items: [
-      { id: 'editor', label: 'Editor', icon: 'code-square' },
-      { id: 'mode-book', label: 'Book mode', icon: 'journal-richtext' },
-      { id: 'mode-question', label: 'Question paper', icon: 'patch-question' },
-      { id: 'mode-notes', label: 'Notes mode', icon: 'journal-text' } ] },
-    { id: 'publish', label: 'Publish', icon: 'send', items: [
-      { id: 'sample', label: 'Load sample', icon: 'file-earmark-text' },
-      { id: 'export-pdf', label: 'Export PDF', icon: 'file-earmark-pdf' },
-      { id: 'export-html', label: 'Export HTML', icon: 'filetype-html' },
-      { id: 'export-epub', label: 'Export EPUB', icon: 'book' },
-      { id: 'ai', label: 'AI writing guide', icon: 'stars' } ] },
-  ];
+  static properties = { outline: { state: true } };
+  outline: Array<{ level: number; text: string; line: number }> = [];
+
+  /** Called by the controller after each render with the document's headings. */
+  setOutline(h: Array<{ level: number; text: string; line: number }>): void {
+    if (h.length === this.outline.length && h.every((x, i) => x.text === this.outline[i]!.text && x.level === this.outline[i]!.level)) return;
+    this.outline = h;
+  }
+
+  private get nav(): FrameNavItem[] {
+    return [
+      { id: 'write', label: 'Write', icon: 'pencil-square', items: [
+        { id: 'editor', label: 'Editor', icon: 'code-square' },
+        { id: 'outline', label: 'Outline', icon: 'list-nested', badge: this.outline.length ? String(this.outline.length) : undefined },
+        { id: 'assets', label: 'Images & assets', icon: 'images' } ] },
+      { id: 'design', label: 'Design', icon: 'palette', items: [
+        { id: 'themes', label: 'Book themes', icon: 'brush' },
+        { id: 'cover', label: 'Cover & header', icon: 'card-image' },
+        { id: 'wm', label: 'Watermark', icon: 'droplet-half' } ] },
+      { id: 'pub', label: 'Publish', icon: 'send', items: [
+        { id: 'exp', label: 'Exports', icon: 'download' },
+        { id: 'ai', label: 'AI writing guide', icon: 'stars' } ] },
+    ];
+  }
 
   private onNav(e: Event): void {
     const id = (e as CustomEvent<{ id: string }>).detail.id;
     const c = controller;
     if (id === 'editor') c.switchMobileTab('editor');
-    else if (id.startsWith('mode-')) c.setDocMode(id.slice(5) as 'book' | 'question' | 'notes');
-    else if (id === 'sample') c.loadSample();
-    else if (id === 'export-pdf') c.showPrintTip();
-    else if (id === 'export-html') void c.exportAs('html');
-    else if (id === 'export-epub') void c.exportAs('epub');
+    else if (id === 'outline') (this.querySelector('#outline-dialog') as DialogEl | null)?.show();
+    else if (id === 'assets') c.openModal('img-modal');
+    else if (id === 'themes') c.showInspector('theme');
+    else if (id === 'cover') c.openModal('header-modal');
+    else if (id === 'wm') c.openModal('watermark-modal');
+    else if (id === 'exp') c.showInspector('export');
     else if (id === 'ai') c.openModal('ai-guide-modal');
+  }
+
+  private gotoHeading(line: number): void {
+    (this.querySelector('#outline-dialog') as DialogEl | null)?.hide();
+    // Let the dialog finish closing (it restores focus) before moving the caret.
+    setTimeout(() => controller.gotoLine(line), 250);
   }
 
   render(): TemplateResult {
@@ -59,62 +82,57 @@ export class BcApp extends LitElement {
         @frame-nav=${(e: Event) => this.onNav(e)}
         @scheme-change=${(e: Event) => c.setDark((e as CustomEvent<{ dark: boolean }>).detail.dark)}>
 
-        <!-- Header -->
-        <span slot="header-start" class="doc-title"><strong>Book studio</strong></span>
+        <!-- Header: breadcrumb + status tag · document mode · undo / present / export -->
+        <uwc-breadcrumb slot="header-start" id="crumbs" class="hide-sm"></uwc-breadcrumb>
+        <uwc-tag slot="header-start" class="hide-sm" value="Draft" severity="warning" dot rounded></uwc-tag>
         <uwc-selectbutton slot="header-center" id="doc-mode-select" size="small" label="Document mode"></uwc-selectbutton>
-        <uwc-button slot="header-end" class="hide-sm" variant="secondary" text size="small" icon="stars" label="AI guide"
-          @uwc-click=${() => c.openModal('ai-guide-modal')}></uwc-button>
+        <uwc-button slot="header-end" id="undo-btn" variant="secondary" text icon-only size="small" icon="arrow-counterclockwise" ariaLabel="Undo"
+          @uwc-click=${() => c.doUndo()}></uwc-button>
+        <uwc-button slot="header-end" id="redo-btn" class="hide-sm" variant="secondary" text icon-only size="small" icon="arrow-clockwise" ariaLabel="Redo"
+          @uwc-click=${() => c.doRedo()}></uwc-button>
+        <uwc-button slot="header-end" class="hide-sm" variant="secondary" outline size="small" icon="play-circle" label="Present"
+          @uwc-click=${() => c.present()}></uwc-button>
         <uwc-splitbutton slot="header-end" id="btn-export" size="small" label="Export" icon="download"></uwc-splitbutton>
 
-        <!-- Mobile-only Editor / Preview switcher (hidden ≥769px via CSS) -->
+        <!-- Mobile-only Editor / Preview / Settings switcher (hidden ≥769px via CSS) -->
         <uwc-selectbutton class="mobile-tabs" id="mobile-pane" fluid size="small" label="Pane"></uwc-selectbutton>
 
         <div id="workspace">
-          <uwc-splitter id="main" state-key="bookcraft-layout">
-            <uwc-splitter-panel id="editor-panel" size="46" min-size="25">
-              <!-- Format bar: insert helpers, undo / redo -->
+          <uwc-splitter id="main" state-key="bc-split">
+            <uwc-splitter-panel id="editor-panel" size="34" min-size="22">
+              <!-- Format bar: quick formatting + the Insert menu -->
               <uwc-toolbar class="fmt-bar" aria-label="Formatting">
                 <span slot="start" class="grp-inline">
-                  <uwc-button id="btn-fmt" variant="secondary" text size="small" icon="type" label="Format"></uwc-button>
-                  <uwc-menu id="menu-fmt" trigger-id="btn-fmt"></uwc-menu>
-                  <uwc-button id="btn-call" variant="secondary" text size="small" icon="info-circle" label="Callouts"></uwc-button>
-                  <uwc-menu id="menu-call" trigger-id="btn-call"></uwc-menu>
-                  <uwc-button id="btn-layout" variant="secondary" text size="small" icon="layout-text-sidebar" label="Layout"></uwc-button>
-                  <uwc-menu id="menu-layout" trigger-id="btn-layout"></uwc-menu>
-                  <uwc-button variant="secondary" text iconOnly size="small" icon="image" aria-label="Insert image"
-                    @uwc-click=${() => c.openModal('img-modal')}></uwc-button>
-                  <uwc-button id="btn-page" variant="secondary" text iconOnly size="small" icon="three-dots" aria-label="More page options"></uwc-button>
-                  <uwc-menu id="menu-page" trigger-id="btn-page"></uwc-menu>
-                  <span class="fmt-sep"></span>
-                  <uwc-button id="undo-btn" variant="secondary" text iconOnly size="small" icon="arrow-counterclockwise" aria-label="Undo"
-                    @uwc-click=${() => c.doUndo()}></uwc-button>
-                  <uwc-button id="redo-btn" variant="secondary" text iconOnly size="small" icon="arrow-clockwise" aria-label="Redo"
-                    @uwc-click=${() => c.doRedo()}></uwc-button>
-                                </span>
+                  <uwc-button variant="secondary" text icon-only size="small" icon="type-h1" ariaLabel="Heading" @uwc-click=${() => c.ins('h1')}></uwc-button>
+                  <uwc-button variant="secondary" text icon-only size="small" icon="type-bold" ariaLabel="Bold" @uwc-click=${() => c.ins('bold')}></uwc-button>
+                  <uwc-button variant="secondary" text icon-only size="small" icon="type-italic" ariaLabel="Italic" @uwc-click=${() => c.ins('italic')}></uwc-button>
+                  <uwc-button variant="secondary" text icon-only size="small" icon="table" ariaLabel="Table" @uwc-click=${() => c.ins('table')}></uwc-button>
+                  <uwc-button variant="secondary" text icon-only size="small" icon="image" ariaLabel="Insert image" @uwc-click=${() => c.openModal('img-modal')}></uwc-button>
+                </span>
+                <span slot="end" class="grp-inline">
+                  <uwc-menu id="menu-layout" placement="bottom-start">
+                    <uwc-button slot="trigger" id="btn-layout" variant="secondary" outline size="small" icon="plus-square" label="Insert"></uwc-button>
+                  </uwc-menu>
+                  <uwc-menu id="menu-page" placement="bottom-end">
+                    <uwc-button slot="trigger" id="btn-page" variant="secondary" text icon-only size="small" icon="three-dots" aria-label="More page options"></uwc-button>
+                  </uwc-menu>
+                </span>
               </uwc-toolbar>
-              <div class="panel-bar">
-                <span class="panel-label"><uwc-icon name="pencil" size="13px"></uwc-icon> Markdown</span>
-                <uwc-tag rounded variant="outlined" size="small" id="wc">0 words · 0 chars</uwc-tag>
-              </div>
               <!-- Native textarea: the controller needs selection APIs for snippet insertion -->
               <textarea id="editor" spellcheck="false" aria-label="Markdown source"
                 placeholder="Start writing your book…&#10;Use the toolbar above or load a sample to see all available syntax."></textarea>
             </uwc-splitter-panel>
 
-            <uwc-splitter-panel id="preview-panel" min-size="25">
-              <div class="panel-bar">
-                <span class="panel-label"><uwc-icon name="book" size="13px"></uwc-icon> Preview</span>
-                <span class="panel-badges">
-                  <uwc-selectbutton id="preview-mode" size="small" label="Preview style"></uwc-selectbutton>
-                </span>
+            <uwc-splitter-panel id="preview-panel" size="38" min-size="25">
+              <div class="pv-head">
+                <span class="panel-label">Preview</span>
+                <uwc-tag id="pv-info" value="A5 · 1 page" severity="secondary" size="small"></uwc-tag>
+                <uwc-selectbutton id="preview-mode" class="pv-mode" size="small" label="Preview style"></uwc-selectbutton>
               </div>
               <div id="preview-scroll"></div>
             </uwc-splitter-panel>
 
-            <uwc-splitter-panel id="inspector-panel" size="24" min-size="18">
-              <div class="panel-bar">
-                <span class="panel-label"><uwc-icon name="sliders" size="13px"></uwc-icon> Settings</span>
-              </div>
+            <uwc-splitter-panel id="inspector-panel" size="28" min-size="20">
               <bc-inspector id="inspector"></bc-inspector>
             </uwc-splitter-panel>
           </uwc-splitter>
@@ -123,9 +141,21 @@ export class BcApp extends LitElement {
         <uwc-toast id="app-toast" position="bottom-center" life="3000"></uwc-toast>
         <bc-dialogs></bc-dialogs>
 
+        <uwc-dialog id="outline-dialog" header="Outline" description="Jump to any heading in your document." width="min(460px, 94vw)">
+          ${this.outline.length ? html`
+            <uwc-stack gap="xs">
+              ${this.outline.map((h) => html`
+                <uwc-button fluid variant="secondary" text size="small" icon=${h.level === 1 ? 'type-h1' : h.level === 2 ? 'type-h2' : 'type-h3'}
+                  label=${h.text} style=${`--uwc-button-justify:flex-start;padding-left:${(h.level - 1) * 0.9}rem`}
+                  @uwc-click=${() => this.gotoHeading(h.line)}></uwc-button>`)}
+            </uwc-stack>`
+            : html`<uwc-empty compact icon="list-nested" heading="No headings yet" description="Start a line with # to add a chapter or section."></uwc-empty>`}
+        </uwc-dialog>
+
         <!-- Status bar -->
         <span slot="status-start" id="statusbar">
-          <span class="status-dot"></span><span id="status-msg">Ready — BookCraft</span>
+          <span id="sb-words">0 words</span><span id="sb-pages">1 page</span><span id="sb-read">≈ 1 min read</span>
+          <span id="status-msg"></span>
         </span>
         <uwc-tag slot="status-end" value="Saved locally" severity="success" dot size="small"></uwc-tag>
       </tools-frame>

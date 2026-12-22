@@ -1,14 +1,15 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state, query } from 'lit/decorators.js';
 import { engine } from '../../core/engine.js';
-import { BG_GRADIENTS, renderToCanvas, downloadCanvas, bitmapFromFile } from '../../core/image-utils.js';
-import type { SwatchDef, BgGradientDef } from '../../core/types.js';
-import '../../components/ps-drop-zone.js';
+import { BG_GRADIENTS, renderToCanvas, downloadCanvas } from '../../core/image-utils.js';
+import type { SwatchDef, BgGradientDef, ViewMode, ExportKind } from '../../core/types.js';
 import '../../components/ps-slider.js';
 import '../../components/ps-swatch-picker.js';
 import '../../components/ps-progress-bar.js';
-import '../../components/ps-toggle.js';
 import '../../components/ps-collapsible-sidebar.js';
+import '../../components/ps-tabbar.js';
+import '../../components/ps-session-bar.js';
+import { PANEL_OVERRIDES } from '../../components/panel-styles.js';
 
 const SWATCHES: SwatchDef[] = [
   { color: '#ffffff', label: 'White' },
@@ -25,7 +26,6 @@ export class PsBgStudioPanel extends LitElement {
   @state() private _bgColor     = '#ffffff';
   @state() private _bgGradient  = 'none';
   @state() private _feather     = 0;
-  @state() private _showBA      = true;
   @state() private _progress    = 0;
   @state() private _progMsg     = '';
   @state() private _progVisible = false;
@@ -34,13 +34,29 @@ export class PsBgStudioPanel extends LitElement {
   @state() private _dimLabel    = '';
 
   @query('#canvas-body') private _canvasBody!: HTMLElement;
-  @query('ps-drop-zone') private _dropZone!: any;
 
   private _origBmp:   ImageBitmap | null = null;
   private _resultBmp: ImageBitmap | null = null;
   private _dlCanvas:  HTMLCanvasElement | null = null;
 
-  static styles = css`
+  private readonly _onPhoto = ({ bmp }: { bmp: ImageBitmap }) => this._loadPhoto(bmp);
+  private readonly _onView = ({ view }: { view: ViewMode }) => this._applyView(view);
+  private readonly _onExport = ({ kind }: { kind: ExportKind }) => { if (engine.state.activeTab === 'bg-studio' && kind !== 'sheet') this._download(kind); };
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    engine.bus.on('session:photo', this._onPhoto);
+    engine.bus.on('view:change', this._onView);
+    engine.bus.on('export:request', this._onExport);
+  }
+  disconnectedCallback(): void {
+    engine.bus.off('session:photo', this._onPhoto);
+    engine.bus.off('view:change', this._onView);
+    engine.bus.off('export:request', this._onExport);
+    super.disconnectedCallback();
+  }
+
+  static styles = [css`
     :host {
       display: flex;
       flex: 1;
@@ -51,7 +67,8 @@ export class PsBgStudioPanel extends LitElement {
     [hidden] { display: none !important; }
 
     /* ── Layout ── */
-    .split { display: grid; grid-template-columns: 320px 1fr; height: 100%; width: 100%; overflow: hidden; }
+    @media (min-width: 768px) { ps-collapsible-sidebar { order: 2; border-right: 0; border-left: 1px solid var(--uwc-border); } .canvas-area { order: 1; } }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: 100%; width: 100%; overflow: hidden; }
 
     .section { padding: 1rem 1.1rem; border-bottom: 1px solid var(--ps-border, #252a32); }
     .section-title {
@@ -72,9 +89,6 @@ export class PsBgStudioPanel extends LitElement {
     .canvas-body::-webkit-scrollbar-thumb { background: var(--ps-border2, #2e3440); border-radius: 4px; }
 
     /* ── Chips ── */
-    .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-    .chip-cyan  { background: color-mix(in srgb, var(--uwc-color-primary) 12%, transparent); color: var(--ps-accent,#22d3c8); border: 1px solid color-mix(in srgb, var(--uwc-color-primary) 28%, transparent); }
-    .chip-amber { background: color-mix(in srgb, var(--uwc-color-warning) 14%, transparent); color: var(--ps-amber,#f59e0b);  border: 1px solid color-mix(in srgb, var(--uwc-color-warning) 30%, transparent); }
 
     /* ── Placeholder ── */
     .placeholder {
@@ -125,128 +139,119 @@ export class PsBgStudioPanel extends LitElement {
       .canvas-body { padding: 1rem; }
       .placeholder { min-width: 0; width: 100%; }
     }
-  `;
+  `, PANEL_OVERRIDES];
 
-  _handlePsChange(e: CustomEvent)  {
-    this._showBA = e.detail.checked;
-    const body = this._canvasBody;
-    if (!body) return;
-    (body.querySelector('.ba-after') as HTMLElement)?.style.setProperty('display', this._showBA ? '' : 'none');
-    (body.querySelector('.ba-divider') as HTMLElement)?.style.setProperty('display', this._showBA ? '' : 'none');
+  private get _preset(): string {
+    if (this._bgGradient !== 'none') return 'custom';
+    const c = this._bgColor.toLowerCase();
+    return c === '#ffffff' ? 'white' : c === '#e8ecf8' ? 'studio' : c === '#2f6fe4' ? 'blue' : 'custom';
+  }
+
+  private _setPreset(v: string): void {
+    const map: Record<string, string> = { white: '#ffffff', studio: '#e8ecf8', blue: '#2f6fe4' };
+    if (!map[v]) return;
+    this._bgGradient = 'none'; this._bgColor = map[v]!; this._updateBg();
   }
 
   render() {
     const gradients: BgGradientDef[] = BG_GRADIENTS;
     return html`
-      <div class="split">
-        <!-- ── Sidebar ── -->
-        <ps-collapsible-sidebar>
-          <div class="section">
-            <div class="section-title">Upload Photo</div>
-            <ps-drop-zone
-                            label="Drop headshot here"
-              hint="JPG · PNG · WEBP · up to 10MB"
-              @ps-file-selected=${this._onFileSelected}
-              @ps-file-removed=${this._onFileRemoved}
-            ></ps-drop-zone>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Background Color</div>
-            <ps-swatch-picker
-              .swatches=${SWATCHES}
-              .value=${this._bgColor}
-              showCustom
-              @ps-color-change=${(e: CustomEvent) => { this._bgGradient = 'none'; this._bgColor = e.detail.color; this._updateBg(); }}
-            ></ps-swatch-picker>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Background Presets</div>
-            <div class="gradient-presets">
-              ${gradients.map(g => html`
-                <div
-                  class="grad-preset ${g.id === 'none' ? 'grad-none' : ''} ${this._bgGradient === g.id ? 'active' : ''}"
-                  style=${g.css !== 'none' ? `background:${g.css}` : ''}
-                  title=${g.label}
-                  @click=${() => { this._bgGradient = g.id; this._updateBg(); }}
-                >${g.id === 'none' ? 'NONE' : ''}</div>
-              `)}
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Options</div>
-            <ps-slider
-              label="Feather edges"
-              min="0" max="10"
-              .value=${this._feather}
-              @ps-change=${(e: CustomEvent) => { this._feather = e.detail.value; if (this._hasResult) this._showResult(); }}
-            ></ps-slider>
-            <ps-toggle
-              label="Show before / after"
-              .checked=${this._showBA}
-              @ps-change=${this._handlePsChange.bind(this)}
-            ></ps-toggle>
-          </div>
-
-          <div class="section">
-            <uwc-button fluid variant="primary" icon="stars" ?disabled=${!this._hasSource} @click=${this._process}>Remove Background (AI)</uwc-button>
-            <ps-progress-bar
-              .value=${this._progress}
-              .message=${this._progMsg}
-              .visible=${this._progVisible}
-            ></ps-progress-bar>
-          </div>
-
-          <div class="section">
-            <uwc-button fluid variant="success" icon="download" ?disabled=${!this._hasResult} @click=${this._download}>Download PNG</uwc-button>
-            <div class="btn-row">
-              <uwc-button fluid variant="secondary" outline size="small" icon="arrow-right" ?disabled=${!this._hasResult} @click=${this._sendToCrop}>Smart Crop</uwc-button>
-              <uwc-button fluid variant="secondary" outline size="small" icon="arrow-right" ?disabled=${!this._hasResult} @click=${this._sendToEnhance}>Enhance</uwc-button>
-            </div>
-          </div>
-        </ps-collapsible-sidebar>
-
-        <!-- ── Canvas Area ── -->
-        <div class="canvas-area">
+      <uwc-splitter class="split" state-key="ps-split">
+        <uwc-splitter-panel size="68" min-size="45">
+          <div class="canvas-area">
           <div class="canvas-toolbar">
-            <span class="chip chip-cyan"><uwc-icon name="stars"></uwc-icon> AI · U2-Net Model · Runs Locally</span>
-            <span class="chip chip-amber"><uwc-icon name="shield-lock-fill"></uwc-icon> Private — No Server Upload</span>
             <span class="spacer"></span>
             <span class="dim-label">${this._dimLabel}</span>
           </div>
           <div class="canvas-body" id="canvas-body">
-            <!-- Placeholder: visible until a result is rendered into the canvas-body -->
             <div class="placeholder" ?hidden=${this._hasSource}>
               <uwc-icon class="big" name="stars" size="3rem"></uwc-icon>
-              <p>Upload a headshot to get started.<br>The AI model runs entirely in your browser.</p>
+              <p>Add a photo from the Session bar below to get started.<br>The AI model runs entirely in your browser.</p>
             </div>
           </div>
+          <ps-session-bar></ps-session-bar>
         </div>
-      </div>
+        </uwc-splitter-panel>
+        <uwc-splitter-panel size="32" min-size="24">
+          <ps-collapsible-sidebar>
+          <ps-tabbar></ps-tabbar>
+          <div class="section" style="padding-top:.75rem !important">
+            ${this._hasResult
+              ? html`<uwc-message severity="success" text="Subject detected · edges refined"></uwc-message>`
+              : html`<uwc-message severity="info" text=${this._hasSource ? 'Photo ready — remove the background to begin.' : 'No photo yet — add one in the Session bar.'}></uwc-message>`}
+          </div>
+
+          <div class="section">
+            <uwc-button fluid icon="stars" ?disabled=${!this._hasSource} @click=${this._process}>Remove background (AI)</uwc-button>
+            <ps-progress-bar .value=${this._progress} .message=${this._progMsg} .visible=${this._progVisible}></ps-progress-bar>
+          </div>
+
+          <div class="section">
+            <span class="label">Presets</span>
+            <uwc-selectbutton fluid size="small" label="Background preset" .value=${this._preset}
+              .options=${[{ label: 'White', value: 'white' }, { label: 'Studio', value: 'studio' }, { label: 'Blue', value: 'blue' }, { label: 'Custom', value: 'custom' }]}
+              @uwc-change=${(e: CustomEvent<{ value: string }>) => this._setPreset(e.detail.value)}></uwc-selectbutton>
+          </div>
+
+          <div class="section">
+            <span class="label">Colour</span>
+            <ps-swatch-picker .swatches=${SWATCHES} .value=${this._bgColor} showCustom
+              @ps-color-change=${(e: CustomEvent) => { this._bgGradient = 'none'; this._bgColor = e.detail.color; this._updateBg(); }}></ps-swatch-picker>
+          </div>
+
+          <div class="section">
+            <ps-slider label="Edge feather" min="0" max="10" .value=${this._feather}
+              @ps-change=${(e: CustomEvent) => { this._feather = e.detail.value; if (this._hasResult) this._showResult(); }}></ps-slider>
+          </div>
+
+          <div class="section">
+            <uwc-accordion>
+              <uwc-accordion-panel header="Gradient backgrounds">
+                <div class="gradient-presets">
+                  ${gradients.map(g => html`
+                    <div class="grad-preset ${g.id === 'none' ? 'grad-none' : ''} ${this._bgGradient === g.id ? 'active' : ''}"
+                      style=${g.css !== 'none' ? `background:${g.css}` : ''} title=${g.label}
+                      @click=${() => { this._bgGradient = g.id; this._updateBg(); }}>${g.id === 'none' ? 'NONE' : ''}</div>`)}
+                </div>
+              </uwc-accordion-panel>
+            </uwc-accordion>
+          </div>
+
+          <div class="section">
+            <span class="label">Next step</span>
+            <div class="btn-row">
+              <uwc-button fluid variant="secondary" outline size="small" icon="crop" ?disabled=${!this._hasResult} @click=${this._sendToCrop}>Smart crop</uwc-button>
+              <uwc-button fluid variant="secondary" outline size="small" icon="magic" ?disabled=${!this._hasSource} @click=${this._sendToEnhance}>Enhance</uwc-button>
+            </div>
+          </div>
+        </ps-collapsible-sidebar>
+        </uwc-splitter-panel>
+      </uwc-splitter>
     `;
   }
 
-  private async _onFileSelected(e: CustomEvent) {
-    const file: File = e.detail.file;
-    this._origBmp = await bitmapFromFile(file);
-    engine.state.studioOriginalBmp = this._origBmp;
+  private _loadPhoto(bmp: ImageBitmap): void {
+    this._origBmp = bmp;
+    engine.state.studioOriginalBmp = bmp;
     this._resultBmp = null;
     this._hasSource = true;
     this._hasResult = false;
-    this._dimLabel  = `${this._origBmp.width} × ${this._origBmp.height}px`;
+    this._dlCanvas = null;
+    this._progVisible = false;
+    this._dimLabel = `${bmp.width} × ${bmp.height}px`;
     this._showOriginal();
-    engine.notify('Photo loaded — ready to process', 'info');
   }
 
-  private _onFileRemoved() {
-    this._origBmp   = null;
-    this._resultBmp = null;
-    this._hasSource = false;
-    this._hasResult = false;
-    this._dimLabel  = '';
-    this._canvasBody?.querySelectorAll('.img-frame').forEach(el => el.remove());
+  /** Header view switch: Original · Edited · Split. */
+  private _applyView(view: ViewMode): void {
+    const body = this._canvasBody;
+    const after = body?.querySelector('.ba-after') as HTMLElement | null;
+    const div = body?.querySelector('.ba-divider') as HTMLElement | null;
+    if (!after || !div) return;
+    after.style.display = view === 'before' ? 'none' : '';
+    div.style.display = view === 'split' ? '' : 'none';
+    after.style.clipPath = view === 'split' ? 'inset(0 0 0 50%)' : 'none';
+    div.style.left = '50%';
   }
 
   private _showOriginal(): void {
@@ -300,6 +305,7 @@ export class PsBgStudioPanel extends LitElement {
     baWrap.appendChild(divider);
 
     this._initBaDrag(baWrap, afterDiv, divider, 50);
+    queueMicrotask(() => this._applyView(engine.state.view));
 
     frame.appendChild(baWrap);
 
@@ -397,11 +403,10 @@ export class PsBgStudioPanel extends LitElement {
     }
   }
 
-  private _download(): void {
-    if (this._dlCanvas) {
-      downloadCanvas(this._dlCanvas, 'proshot-headshot.png');
-      engine.notify('Downloaded!', 'success');
-    }
+  private _download(kind: ExportKind = 'png'): void {
+    if (!this._dlCanvas) { engine.notify('Remove the background first, then export.', 'info'); return; }
+    downloadCanvas(this._dlCanvas, kind === 'jpg' ? 'proshot-headshot.jpg' : 'proshot-headshot.png', kind === 'jpg' ? 'image/jpeg' : 'image/png');
+    engine.notify('Downloaded!', 'success');
   }
 
   private async _sendToCrop(): Promise<void> {

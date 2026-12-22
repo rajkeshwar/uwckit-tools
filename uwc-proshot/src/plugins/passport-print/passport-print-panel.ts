@@ -3,11 +3,13 @@ import { customElement, state, query } from 'lit/decorators.js';
 import { engine } from '../../core/engine.js';
 import { downloadCanvas, bitmapFromFile } from '../../core/image-utils.js';
 import type { SwatchDef, PillDef, PassportStandard, PaperSize } from '../../core/types.js';
-import '../../components/ps-drop-zone.js';
 import '../../components/ps-swatch-picker.js';
 import '../../components/ps-preset-pills.js';
 import '../../components/ps-toggle.js';
 import '../../components/ps-collapsible-sidebar.js';
+import '../../components/ps-tabbar.js';
+import '../../components/ps-session-bar.js';
+import { PANEL_OVERRIDES } from '../../components/panel-styles.js';
 
 const PASSPORT_SIZES: Record<string, PassportStandard> = {
   us:     { w: 51, h: 51,  label: 'US 2×2"' },
@@ -59,32 +61,28 @@ export class PsPassportPrintPanel extends LitElement {
   @query('#p-canvas')       private _canvas!: HTMLCanvasElement;
   @query('#p-result')       private _resultEl!: HTMLElement;
   @query('#p-placeholder')  private _placeholder!: HTMLElement;
-  @query('ps-drop-zone')    private _dropZone!: any;
 
   private _sourceBmp: ImageBitmap | null = null;
 
   connectedCallback() {
     super.connectedCallback();
+    engine.bus.on('session:photo', ({ bmp }) => { this._sourceBmp = bmp; this._hasSource = true; this._updateInfo(); });
+    engine.bus.on('export:request', ({ kind }) => { if (engine.state.activeTab === 'passport-print' || kind === 'sheet') this._download(kind); });
     engine.bus.on('send:to-passport', ({ bmp }) => {
       this._sourceBmp = bmp;
       this._hasSource = true;
       this._updateInfo();
       engine.notify('Photo loaded for passport sheet', 'info');
-      this.updateComplete.then(() => {
-        const c = document.createElement('canvas');
-        c.width = bmp.width; c.height = bmp.height;
-        c.getContext('2d')!.drawImage(bmp, 0, 0);
-        this._dropZone?.setPreview('From Smart Crop', c.toDataURL('image/jpeg', 0.5));
-      });
     });
     this._updateInfo();
   }
 
-  static styles = css`
+  static styles = [css`
     :host { display: flex; flex: 1; overflow: hidden; min-height: 0; }
     [hidden] { display: none !important; }
 
-    .split { display: grid; grid-template-columns: 340px 1fr; height: 100%; width: 100%; overflow: hidden; }
+    @media (min-width: 768px) { ps-collapsible-sidebar { order: 2; border-right: 0; border-left: 1px solid var(--uwc-border); } .canvas-area { order: 1; } }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; width: 100%; overflow: hidden; }
     .section { padding: 1rem 1.1rem; border-bottom: 1px solid var(--ps-border,#252a32); }
     .section-title { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ps-muted,#6b7280); margin-bottom: 0.75rem; }
 
@@ -92,10 +90,6 @@ export class PsPassportPrintPanel extends LitElement {
     .canvas-toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--ps-border,#252a32); background: var(--ps-surface,#13161a); flex-shrink: 0; flex-wrap: wrap; }
     .spacer { flex: 1; }
     .canvas-body { flex: 1; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 2rem; }
-
-    .chip { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-    .chip-cyan  { background: color-mix(in srgb, var(--uwc-color-primary) 12%, transparent); color: var(--ps-accent,#22d3c8); border: 1px solid color-mix(in srgb, var(--uwc-color-primary) 28%, transparent); }
-    .chip-amber { background: color-mix(in srgb, var(--uwc-color-warning) 14%, transparent); color: var(--ps-amber,#f59e0b);  border: 1px solid color-mix(in srgb, var(--uwc-color-warning) 30%, transparent); }
 
     .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ps-muted,#6b7280); gap: 1rem; min-height: 300px; min-width: 360px; max-width: 480px; border-radius: 8px; border: 1.5px dashed var(--ps-border2,#2e3440); text-align: center; padding: 2rem; }
     .placeholder .big { font-size: 3rem; opacity: 0.3; }
@@ -122,16 +116,31 @@ export class PsPassportPrintPanel extends LitElement {
     @media (max-width: 767px) {
       .split { display: flex; flex-direction: column; height: auto; }
     }
-  `;
+  `, PANEL_OVERRIDES];
 
   render() {
     const isCustom = this._country === 'custom';
     return html`
-      <div class="split">
-        <ps-collapsible-sidebar>
-          <div class="section">
-            <div class="section-title">Upload Photo</div>
-            <ps-drop-zone label="Drop headshot here" hint="Use a photo with removed background for best results" @ps-file-selected=${this._onFile} @ps-file-removed=${this._onFileRemoved}></ps-drop-zone>
+      <uwc-splitter class="split" state-key="ps-split">
+        <uwc-splitter-panel size="68" min-size="45">
+          <div class="canvas-area">
+          <div class="canvas-toolbar">${this._sheetInfo ? html`<uwc-tag severity="warning" rounded size="small">${this._sheetInfo}</uwc-tag>` : ''}<span class="spacer"></span></div>
+          <div class="canvas-body">
+            <div class="placeholder" id="p-placeholder" ?hidden=${this._hasResult}>
+              <uwc-icon class="big" name="person-vcard" size="3rem"></uwc-icon>
+              <p>Add a photo in the Session bar, choose your country's passport standard, then generate a print-ready sheet.</p>
+            </div>
+            <div class="passport-grid" id="p-result" ?hidden=${!this._hasResult}>
+              <canvas id="p-canvas"></canvas>
+            </div>
+          </div>
+          <ps-session-bar></ps-session-bar>
+        </div>
+        </uwc-splitter-panel>
+        <uwc-splitter-panel size="32" min-size="24">
+          <ps-collapsible-sidebar>
+          <ps-tabbar></ps-tabbar>
+          <div class="section" style="padding-top:.75rem !important">
           </div>
 
           <div class="section">
@@ -181,30 +190,12 @@ export class PsPassportPrintPanel extends LitElement {
           <div class="section">
             <uwc-button fluid variant="primary" icon="grid-3x3-gap" ?disabled=${!this._hasSource} @click=${this._generate}>Generate Passport Sheet</uwc-button>
             <div class="btn-row">
-              <uwc-button fluid variant="success" icon="download" ?disabled=${!this._hasResult} @click=${this._download}>Download Sheet</uwc-button>
               <uwc-button fluid variant="secondary" outline size="small" icon="printer" ?disabled=${!this._hasResult} @click=${this._print}>Print</uwc-button>
             </div>
           </div>
         </ps-collapsible-sidebar>
-
-        <div class="canvas-area">
-          <div class="canvas-toolbar">
-            <span class="chip chip-cyan">Passport Print Layout</span>
-            ${this._sheetInfo ? html`<span class="chip chip-amber">${this._sheetInfo}</span>` : ''}
-            <span class="spacer"></span>
-            <span style="font-size:0.68rem;color:var(--ps-muted,#6b7280)">Ready to print at selected DPI</span>
-          </div>
-          <div class="canvas-body">
-            <div class="placeholder" id="p-placeholder" ?hidden=${this._hasResult}>
-              <uwc-icon class="big" name="person-vcard" size="3rem"></uwc-icon>
-              <p>Upload a headshot, choose your country's passport standard, then generate a print-ready sheet.</p>
-            </div>
-            <div class="passport-grid" id="p-result" ?hidden=${!this._hasResult}>
-              <canvas id="p-canvas"></canvas>
-            </div>
-          </div>
-        </div>
-      </div>
+        </uwc-splitter-panel>
+      </uwc-splitter>
     `;
   }
 
@@ -326,9 +317,9 @@ export class PsPassportPrintPanel extends LitElement {
     engine.notify(`Generated ${cols * rows} passport photos at ${dpi}dpi`, 'success');
   }
 
-  private _download(): void {
-    if (this._canvas) {
-      downloadCanvas(this._canvas, 'proshot-passport-sheet.png');
+  private _download(kind: string = 'png'): void {
+    if (this._canvas && this._hasResult) {
+      downloadCanvas(this._canvas, kind === 'jpg' ? 'proshot-passport-sheet.jpg' : 'proshot-passport-sheet.png', kind === 'jpg' ? 'image/jpeg' : 'image/png');
       engine.notify('Downloaded!', 'success');
     }
   }

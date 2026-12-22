@@ -64,14 +64,14 @@ export function renderToCanvas(
 }
 
 /** Download a canvas as PNG */
-export function downloadCanvas(canvas: HTMLCanvasElement, filename: string): void {
+export function downloadCanvas(canvas: HTMLCanvasElement, filename: string, type: 'image/png' | 'image/jpeg' = 'image/png'): void {
   canvas.toBlob(blob => {
     if (!blob) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     a.click();
-  }, 'image/png');
+  }, type, 0.95);
 }
 
 /** Download a blob directly */

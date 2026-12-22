@@ -37,6 +37,7 @@ export class ToolsFrame extends LitElement {
     active: { type: String },
     dark: { state: true },
     narrow: { state: true },
+    collapsed: { state: true },
   };
 
   module = '';
@@ -44,6 +45,8 @@ export class ToolsFrame extends LitElement {
   active = '';
   dark = true;
   narrow = false;
+  /** Desktop icon-rail state, mirrored from the sidebar's toggle event. */
+  collapsed = false;
   private mq = matchMedia('(max-width: 768px)');
   private onMq = (): void => { this.narrow = this.mq.matches; };
 
@@ -64,10 +67,14 @@ export class ToolsFrame extends LitElement {
     .brand small { display: block; font: 500 .7rem var(--uwc-font-family); color: var(--uwc-text-muted); letter-spacing: 0; }
     .foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     .who { display: flex; align-items: center; gap: .5rem; font-size: var(--uwc-font-size-sm); }
-    .burger { display: none; }
+    /* Collapsed rail: brand icon only, footer reduced to the scheme toggle */
+    .brand.rail { justify-content: center; padding-inline: 0; }
+    .brand.rail span { display: none; }
+    .foot.rail { justify-content: center; }
+    .foot.rail .who { display: none; }
     @media print { :host { height: auto; } .shell, .main { display: block; height: auto; }
       uwc-sidebar, .hdr, .status { display: none; } .content { display: block; overflow: visible; } }
-    @media (max-width: 768px) { .burger { display: inline-flex; } .hdr { --uwc-toolbar-padding: .3rem .5rem; } }
+    @media (max-width: 768px) { .hdr { --uwc-toolbar-padding: .3rem .5rem; } }
   `;
 
   private get sidebar(): SidebarEl | null { return this.renderRoot.querySelector('uwc-sidebar'); }
@@ -123,14 +130,15 @@ export class ToolsFrame extends LitElement {
     const mod = MODULES.find((m) => m.id === this.module);
     return html`
       <div class="shell">
-        <uwc-sidebar @uwc-item-select=${(e: Event) => this.onSelect(e)}>
-          <a slot="start" class="brand" href=${mod ? moduleHref(mod) : '/'} aria-label=${mod?.name ?? 'UWC Kit Tools'}>
+        <uwc-sidebar @uwc-item-select=${(e: Event) => this.onSelect(e)}
+          @uwc-sidebar-toggle=${(e: Event) => { const d = (e as CustomEvent<{ collapsed: boolean; mobile: boolean }>).detail; if (!d.mobile) this.collapsed = d.collapsed; }}>
+          <a slot="start" class=${this.collapsed && !this.narrow ? 'brand rail' : 'brand'} href=${mod ? moduleHref(mod) : '/'} aria-label=${mod?.name ?? 'UWC Kit Tools'}>
             <uwc-icon name=${mod?.icon ?? 'grid-1x2'} tile=${mod?.tone ?? 'primary'} size="1.2rem"></uwc-icon>
             <span>${mod?.name ?? 'UWC Kit'}<small>${mod?.tagline ?? ''}</small></span>
           </a>
-          <div slot="end" class="foot">
+          <div slot="end" class=${this.collapsed && !this.narrow ? 'foot rail' : 'foot'}>
             <span class="who"><uwc-avatar label="UK" size="small"></uwc-avatar>Guest · on-device</span>
-            <uwc-button variant="secondary" text iconOnly size="small" icon=${this.dark ? 'sun' : 'moon'}
+            <uwc-button variant="secondary" text icon-only size="small" icon=${this.dark ? 'sun' : 'moon'}
               aria-label="Toggle dark mode" @uwc-click=${() => this.applyScheme(!this.dark)}></uwc-button>
           </div>
         </uwc-sidebar>
@@ -138,15 +146,15 @@ export class ToolsFrame extends LitElement {
         <div class="main">
           <uwc-toolbar class="hdr" aria-label="Page header">
             <span slot="start" class="grp">
-              <uwc-button class="burger" variant="secondary" text iconOnly size="small" icon="list"
-                aria-label="Open navigation" @uwc-click=${() => this.sidebar?.toggle()}></uwc-button>
+              <uwc-button class="burger" variant="secondary" text icon-only size="small" icon="layout-sidebar"
+                aria-label="Toggle navigation" @uwc-click=${() => this.sidebar?.toggle()}></uwc-button>
               <slot name="header-start"></slot>
             </span>
             <span slot="center" class="grp"><slot name="header-center"></slot></span>
             <span slot="end" class="grp">
               <slot name="header-end"></slot>
               <uwc-button variant="secondary" outline size="small" icon="info-circle" label=${this.narrow ? '' : 'About'}
-                ?iconOnly=${this.narrow} aria-label=${`About ${mod?.name ?? 'this tool'}`} @uwc-click=${() => this.openAbout()}></uwc-button>
+                ?icon-only=${this.narrow} aria-label=${`About ${mod?.name ?? 'this tool'}`} @uwc-click=${() => this.openAbout()}></uwc-button>
             </span>
           </uwc-toolbar>
 

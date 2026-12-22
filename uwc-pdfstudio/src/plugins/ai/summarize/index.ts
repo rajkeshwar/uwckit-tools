@@ -9,9 +9,9 @@ import { statusLine, icon } from '../../../ui/status.js';
 import '../uwc-ai-engine-panel.js';
 
 const META: PluginMeta = {
-  id: 'ai-summarize', name: 'AI Summarize', icon: 'card-text', tag: 'uwc-plugin-summarize',
+  id: 'ai-summarize', name: 'Summarise PDF', icon: 'card-text', tag: 'uwc-plugin-summarize',
   description: 'Generate TL;DR, key points, executive briefs or ELI5 summaries from any PDF.',
-  category: 'ai', order: 1,
+  category: 'ai', order: 1, badge: 'New',
 };
 class SummarizePlugin implements IPlugin { readonly meta = META; }
 PluginRegistry.instance.register(new SummarizePlugin());

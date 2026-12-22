@@ -6,8 +6,8 @@
 export type DocMode = 'resume' | 'biodata';
 
 export const MODE_OPTIONS: { label: string; value: DocMode; icon: string }[] = [
-  { label: 'Resume',   value: 'resume',  icon: 'file-earmark-person' },
-  { label: 'Bio Data', value: 'biodata', icon: 'heart' },
+  { label: 'Résumé',   value: 'resume',  icon: 'file-earmark-person' },
+  { label: 'Biodata', value: 'biodata', icon: 'heart' },
 ];
 
 /** The seven resume templates that style the rendered preview & exports. */

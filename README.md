@@ -97,5 +97,5 @@ The origin comes from `SITE_URL` (default `https://tools.uwckit.com`):
 SITE_URL=https://tools.uwckit.com npm run build:site
 ```
 
-Deploy `site-dist/` (see root [vercel.json](vercel.json); the EPUB function stays at `/api/export-epub`).
+Production uses five Vercel projects, one per app/subdomain — see [DEPLOY.md](DEPLOY.md). (`site-dist/` is a legacy single-domain build.)
 Per-app dev servers still work (`npm run start:resume` etc. serve from the repo root).

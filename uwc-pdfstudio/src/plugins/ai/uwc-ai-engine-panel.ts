@@ -74,9 +74,7 @@ export class UwcAIEnginePanel extends LitElement {
         <div class="panel-header">
           <div class="panel-title">
             ${icon('robot')} Local AI Engine
-            <span class="${pillClass}">
-              ${isReady ? icon('check-circle-fill') : ''} ${this._msg || pillLabel}
-            </span>
+            <uwc-tag severity=${isReady ? 'success' : this._status === 'error' || this._status === 'no-gpu' ? 'danger' : this._status === 'loading' ? 'info' : 'secondary'} icon=${isReady ? 'check-circle-fill' : ''} value=${this._msg || pillLabel} rounded size="small"></uwc-tag>
           </div>
           ${isReady ? html`
             <uwc-button size="small" variant="secondary" icon="x-lg" @click="${() => aiEngine.unload()}">Unload model</uwc-button>

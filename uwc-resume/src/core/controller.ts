@@ -30,6 +30,7 @@ class AppController {
   currentTpl: TemplateKey = 'classic';
   currentBio: BiodataTemplateKey = 'blossom';
   photoUrl: string | null = null;
+  photoVisible = true;
   isDark = true;
 
   /** Bio Data mode content, mirrored from the uwc-editor's uwc-change. */
@@ -59,14 +60,24 @@ class AppController {
     this.isDark = document.documentElement.dataset.uwcColorScheme !== 'light';
     const ed = this.editor;
     if (ed) {
-      ed.value = SAMPLE;
+      const saved = this.loadDraft();
+      ed.value = saved?.md ?? SAMPLE;
+      if (saved?.tpl && saved.tpl in TEMPLATE_NAMES) this.currentTpl = saved.tpl as TemplateKey;
       ed.addEventListener('input', () => this.scheduleRender());
       ed.addEventListener('keydown', (e) => this.onEditorKeydown(e));
     }
     this.applyModeChrome();
     this.render();
     ed?.focus({ preventScroll: true });
-    this.setStatus('Ready — ResumeForge');
+  }
+
+  // ── Autosave (localStorage) ────────────────────────────────
+  private static readonly DRAFT_KEY = 'resumeforge-draft';
+  private loadDraft(): { md?: string; tpl?: string } | null {
+    try { return JSON.parse(localStorage.getItem(AppController.DRAFT_KEY) ?? 'null'); } catch { return null; }
+  }
+  private saveDraft(): void {
+    try { localStorage.setItem(AppController.DRAFT_KEY, JSON.stringify({ md: this.editor?.value ?? '', tpl: this.currentTpl })); } catch { /* storage full / blocked */ }
   }
 
   private onEditorKeydown(e: KeyboardEvent): void {
@@ -90,14 +101,51 @@ class AppController {
     if (!page) return;
 
     if (this.docMode === 'biodata') {
-      page.innerHTML = renderBiodata(this.bioHtml, this.currentBio, this.photoUrl);
+      page.innerHTML = renderBiodata(this.bioHtml, this.currentBio, this.shownPhoto);
       this.updateStats(this.bioText);
     } else {
       const md = this.editor?.value ?? '';
-      page.innerHTML = renderTemplate(this.currentTpl, parseResume(md), this.photoUrl);
+      page.innerHTML = renderTemplate(this.currentTpl, parseResume(md), this.shownPhoto);
       this.updateStats(md);
+      this.saveDraft();
+      const name = md.match(/^#\s+(.+)$/m)?.[1]?.trim();
+      const dn = document.getElementById('doc-name');
+      if (dn) dn.textContent = name ? `${name} — Résumé` : 'Untitled résumé';
     }
     this.estimatePages();
+    this.syncInspector();
+  }
+
+  editorValue(): string { return this.editor?.value ?? ''; }
+
+  private get shownPhoto(): string | null { return this.photoVisible ? this.photoUrl : null; }
+
+  setPhotoVisible(v: boolean): void { this.photoVisible = v; this.render(); }
+
+  /** Refresh the right-hand inspector (ATS report, template highlight, photo state). */
+  private syncInspector(): void {
+    const insp = document.getElementById('inspector') as (HTMLElement & { ats: unknown; requestUpdate(): void }) | null;
+    if (!insp) return;
+    insp.ats = this.docMode === 'resume' ? this.computeAts(this.editor?.value ?? '') : null;
+    insp.requestUpdate();
+  }
+
+  /** Lightweight ATS heuristics over the Markdown source. */
+  private computeAts(md: string): { score: number; checks: { ok: boolean; text: string }[] } {
+    const headings = (md.match(/^##\s*(summary|profile|objective|experience|work experience|education|skills|projects|certifications)\b/gim) ?? []).length;
+    const bullets = md.split('\n').filter((l) => /^\s*[-*]\s/.test(l));
+    const measurable = bullets.filter((l) => /\d/.test(l)).length;
+    const twoCol = this.currentTpl === 'fancy2';
+    const pages = Number(document.getElementById('pgcount')?.textContent?.match(/[\d.]+/)?.[0] ?? 1);
+    const checks = [
+      { ok: headings >= 3, text: headings >= 3 ? 'Standard section headings' : 'Use standard headings (Summary, Experience, Skills…)' },
+      { ok: /[\w.+-]+@[\w-]+\.[\w.]+/.test(md), text: /[\w.+-]+@[\w-]+\.[\w.]+/.test(md) ? 'Contact email present' : 'Add a contact email near the top' },
+      { ok: !twoCol, text: twoCol ? 'Dark Sidebar is two-column — prefer a single column' : 'Single-column, selectable text' },
+      { ok: bullets.length === 0 || measurable >= Math.ceil(bullets.length / 2), text: bullets.length === 0 || measurable >= Math.ceil(bullets.length / 2) ? 'Bullets include measurable results' : 'Add measurable results (numbers, %) to your bullets' },
+      { ok: pages <= 2, text: pages <= 2 ? 'Length within 2 pages' : 'Trim to 2 pages or fewer' },
+    ];
+    const score = Math.round(checks.reduce((a, k) => a + (k.ok ? 20 : 8), 0));
+    return { score, checks };
   }
 
   scheduleRender(): void {
@@ -109,8 +157,6 @@ class AppController {
     const words = content.trim() ? content.trim().split(/\s+/).length : 0;
     const wc = document.getElementById('wcount');
     if (wc) wc.textContent = `${words} words`;
-    const cc = document.getElementById('ccount');
-    if (cc) cc.textContent = `${content.length} chars`;
   }
 
   private estimatePages(): void {
@@ -174,8 +220,8 @@ class AppController {
   }
 
   private syncTemplateName(): void {
-    const el = document.getElementById('tplname');
-    if (el) el.textContent = this.activeTemplateName();
+    const el = document.getElementById('tplname') as (HTMLElement & { value?: string }) | null;
+    if (el) el.value = `A4 · ${this.activeTemplateName()}`;
   }
 
   // ── Bio Data editor content ────────────────────────────────
@@ -201,6 +247,7 @@ class AppController {
     const reader = new FileReader();
     reader.onload = (ev) => {
       this.photoUrl = ev.target?.result as string;
+      this.photoVisible = true;
       this.render();
       this.setStatus('Photo added');
       this.showToast('Photo added to resume', 'success');

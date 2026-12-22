@@ -7,7 +7,8 @@
     "uwc-pdfstudio",
     "uwc-proshot",
     "uwc-bookcraft",
-    "uwc-resume"
+    "uwc-resume",
+    "uwc-website"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
@@ -18,6 +19,7 @@
     "start:pdfstudio": "npm run dev -w uwc-pdfstudio",
     "start:proshot": "npm run start -w uwc-proshot",
     "start:bookcraft": "npm run dev -w uwc-bookcraft",
+    "start:website": "npm run dev -w uwc-website",
     "seo": "node scripts/seo.mjs",
     "build:site": "node scripts/build-site.mjs",
     "og": "node scripts/og.mjs"

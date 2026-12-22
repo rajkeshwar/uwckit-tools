@@ -7,9 +7,11 @@
 import { LitElement, html, type TemplateResult } from 'lit';
 import { controller } from '../core/controller.js';
 import { BIODATA_SAMPLE } from '../core/sample.js';
+import { TEMPLATE_OPTIONS } from '../core/types.js';
 import '../../../shared/tools-frame.js';
 import type { FrameNavItem } from '../../../shared/tools-frame.js';
 import './rf-header.js';
+import './rf-inspector.js';
 import './rf-dialogs.js';
 
 interface EditorChange { html: string; text: string; }
@@ -18,7 +20,7 @@ export class RfApp extends LitElement {
   static properties = { mobileView: { state: true } };
 
   /** Which pane the mobile tab switcher shows (≤768px). Ignored on desktop. */
-  mobileView: 'editor' | 'preview' = 'editor';
+  mobileView: 'editor' | 'preview' | 'inspector' = 'editor';
 
   private onResize = (): void => { this.syncMobileLayout(); };
 
@@ -54,11 +56,12 @@ export class RfApp extends LitElement {
   updated(): void {
     this.classList.toggle('mv-editor', this.mobileView === 'editor');
     this.classList.toggle('mv-preview', this.mobileView === 'preview');
+    this.classList.toggle('mv-inspector', this.mobileView === 'inspector');
     this.syncMobileLayout();
   }
 
   /** Switch the visible pane on mobile (called from the tab bar). */
-  private setView(view: 'editor' | 'preview'): void {
+  private setView(view: 'editor' | 'preview' | 'inspector'): void {
     this.mobileView = view;
   }
 
@@ -69,14 +72,7 @@ export class RfApp extends LitElement {
   private syncMobileLayout(): void {
     // Header buttons go icon-only on phones so the toolbar stays on one row.
     const mobile = window.matchMedia('(max-width: 768px)').matches;
-    for (const id of ['btn-template', 'btn-file']) {
-      const b = this.querySelector(`#${id}`) as (HTMLElement & { iconOnly?: boolean; label?: string }) | null;
-      if (!b) continue;
-      b.dataset.label ??= b.label ?? '';
-      b.label = mobile ? undefined : b.dataset.label;
-      b.iconOnly = mobile;
-      b.setAttribute('aria-label', b.dataset.label);
-    }
+    void mobile;
     // A4 width at 96dpi (210mm): scale the page to fit the preview column.
     const scroll = this.querySelector('#preview-scroll') as HTMLElement | null;
     const avail = (scroll?.clientWidth ?? 0) - 24;
@@ -93,27 +89,29 @@ export class RfApp extends LitElement {
     const id = (e as CustomEvent<{ id: string }>).detail.id;
     const c = controller;
     switch (id) {
-      case 'editor': this.setView('editor'); break;
-      case 'mode-resume': c.setDocMode('resume'); break;
-      case 'mode-biodata': c.setDocMode('biodata'); break;
+      case 'editor': c.setDocMode('resume'); this.setView('editor'); this.querySelector<HTMLElement>('#editor')?.focus(); break;
+      case 'templates': this.showInspector('#tpl-label'); break;
+      case 'ats': c.setDocMode('resume'); this.showInspector('#ats-card'); break;
+      case 'mode-biodata': c.setDocMode('biodata'); this.setView('editor'); break;
       case 'sample': c.loadSample(); break;
-      case 'photo': c.pickPhoto(); break;
       case 'clear': c.clearEditor(); break;
-      case 'export-pdf': void c.exportAs('pdf'); break;
-      case 'export-doc': void c.exportAs('docx'); break;
     }
+  }
+
+  /** Bring the inspector into view (mobile: switch pane) and scroll to a section. */
+  private showInspector(sel: string): void {
+    this.setView('inspector');
+    requestAnimationFrame(() => this.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   private nav: FrameNavItem[] = [
     { id: 'build', label: 'Build', icon: 'pencil-square', items: [
       { id: 'editor', label: 'Editor', icon: 'code-square' },
-      { id: 'mode-resume', label: 'Résumé mode', icon: 'file-earmark-person' },
-      { id: 'mode-biodata', label: 'Bio Data mode', icon: 'heart' } ] },
-    { id: 'doc', label: 'Document', icon: 'file-earmark', items: [
-      { id: 'sample', label: 'Load sample', icon: 'file-earmark-text' },
-      { id: 'photo', label: 'Add photo', icon: 'camera' },
-      { id: 'export-pdf', label: 'Export PDF', icon: 'file-earmark-pdf' },
-      { id: 'export-doc', label: 'Export Word', icon: 'file-earmark-word' },
+      { id: 'templates', label: 'Templates', icon: 'layout-text-window', badge: String(TEMPLATE_OPTIONS.length) },
+      { id: 'mode-biodata', label: 'Biodata', icon: 'person-vcard' } ] },
+    { id: 'check', label: 'Optimise', icon: 'graph-up-arrow', items: [
+      { id: 'ats', label: 'ATS check', icon: 'shield-check' },
+      { id: 'sample', label: 'Sample résumés', icon: 'files' },
       { id: 'clear', label: 'Clear editor', icon: 'trash' } ] },
   ];
 
@@ -130,16 +128,13 @@ export class RfApp extends LitElement {
         @frame-nav=${(e: Event) => this.onNav(e)}
         @scheme-change=${(e: Event) => { controller.isDark = (e as CustomEvent<{ dark: boolean }>).detail.dark; }}>
 
-        <!-- Header: title · mode switch · template / file / export -->
+        <!-- Header: title · autosave · mode switch · template / export -->
         <span slot="header-start" class="doc-title">
-          <strong>Résumé builder</strong>
-          <uwc-tag value="ATS-friendly" severity="success" dot rounded size="small"></uwc-tag>
+          <strong id="doc-name">Untitled résumé</strong>
+          <uwc-tag value="Autosaved" severity="success" dot rounded size="small"></uwc-tag>
         </span>
-        <uwc-selectbutton slot="header-center" id="mode-switch" size="small" label="Document mode"></uwc-selectbutton>
-        <uwc-button slot="header-end" id="btn-template" variant="secondary" outline size="small" icon="palette" label="Template"></uwc-button>
-        <uwc-menu slot="header-end" id="menu-template" trigger-id="btn-template" placement="bottom-end"></uwc-menu>
-        <uwc-button slot="header-end" id="btn-file" class="hide-sm" variant="secondary" text size="small" icon="file-earmark" label="File"></uwc-button>
-        <uwc-menu slot="header-end" id="menu-file" trigger-id="btn-file" placement="bottom-end"></uwc-menu>
+        <uwc-selectbutton slot="header-center" id="mode-switch" size="small" label="Document type"></uwc-selectbutton>
+        <uwc-dropdown slot="header-end" id="tpl-select" size="small" aria-label="Template"></uwc-dropdown>
         <uwc-splitbutton slot="header-end" id="btn-export" size="small" label="Export" icon="download"></uwc-splitbutton>
 
         <!-- Hidden photo picker, opened from File ▸ Add Photo -->
@@ -148,23 +143,13 @@ export class RfApp extends LitElement {
 
         <!-- Mobile-only Editor / Preview switcher (hidden ≥769px via CSS) -->
         <uwc-selectbutton class="mobile-tabs" fluid size="small" label="Pane" .value=${this.mobileView}
-          .options=${[{ label: 'Editor', value: 'editor', icon: 'pencil' }, { label: 'Preview', value: 'preview', icon: 'eye' }]}
+          .options=${[{ label: 'Editor', value: 'editor', icon: 'pencil' }, { label: 'Preview', value: 'preview', icon: 'eye' }, { label: 'Inspector', value: 'inspector', icon: 'sliders' }]}
           @uwc-change=${(e: Event) => { const v = (e as CustomEvent<{ value: 'editor' | 'preview' }>).detail.value; if (v) this.setView(v); }}></uwc-selectbutton>
 
         <!-- MAIN LAYOUT: editor | preview -->
         <div id="workspace">
-          <uwc-splitter id="main" state-key="resumeforge-layout">
-            <uwc-splitter-panel id="editor-panel" size="44" min-size="25">
-              <div class="panel-bar">
-                <span class="panel-label">
-                  <uwc-icon name="pencil" size="13px"></uwc-icon>
-                  <span id="editor-mode-label">Markdown Editor</span>
-                </span>
-                <div class="panel-badges">
-                  <uwc-tag rounded variant="outlined" size="small" id="editor-mode-badge">Markdown</uwc-tag>
-                  <uwc-tag rounded variant="outlined" size="small" id="wcount">0 words</uwc-tag>
-                </div>
-              </div>
+          <uwc-splitter id="main" state-key="rf-split">
+            <uwc-splitter-panel id="editor-panel" size="36" min-size="22">
               <!-- Resume mode: Markdown source (native textarea: the controller needs selection APIs) -->
               <textarea id="editor" spellcheck="false" aria-label="Résumé Markdown source"
                 placeholder="Write your resume in Markdown…"></textarea>
@@ -179,17 +164,18 @@ export class RfApp extends LitElement {
                 }}></uwc-editor>
             </uwc-splitter-panel>
 
-            <uwc-splitter-panel id="preview-panel" min-size="25">
-              <div class="panel-bar preview-toolbar">
-                <span class="panel-label"><uwc-icon name="eye" size="13px"></uwc-icon> Live preview</span>
-                <div class="panel-badges">
-                  <uwc-tag rounded variant="outlined" size="small" id="pgcount">1 page</uwc-tag>
-                  <uwc-tag rounded variant="outlined" size="small" id="tplname">Classic Standard</uwc-tag>
-                </div>
-              </div>
+            <uwc-splitter-panel id="preview-panel" size="40" min-size="28">
               <div id="preview-scroll">
+                <uwc-flex class="pv-head" align="center" gap="sm">
+                  <span class="label">Live preview</span>
+                  <uwc-tag id="tplname" value="A4 · Classic Standard" severity="secondary" size="small"></uwc-tag>
+                </uwc-flex>
                 <div class="resume-page" id="resume-page"></div>
               </div>
+            </uwc-splitter-panel>
+
+            <uwc-splitter-panel id="inspector-panel" size="24" min-size="18">
+              <rf-inspector id="inspector"></rf-inspector>
             </uwc-splitter-panel>
           </uwc-splitter>
         </div>
@@ -199,10 +185,10 @@ export class RfApp extends LitElement {
 
         <!-- Status bar -->
         <span slot="status-start" id="statusbar">
-          <span class="status-dot"></span><span>ATS compliant</span>
-          <span id="status-msg">Ready — ResumeForge</span>
+          <span id="pgcount">1 page</span><span id="wcount">0 words</span>
+          <span id="status-msg"></span>
         </span>
-        <span slot="status-end" id="ccount">0 chars</span>
+        <span slot="status-end" id="print-tip">Print tip: set margins to “None” and enable background graphics</span>
       </tools-frame>
     `;
   }

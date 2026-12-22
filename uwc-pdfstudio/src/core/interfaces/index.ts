@@ -50,7 +50,7 @@ export interface CompressOptions {
 }
 
 export interface IPDFEngine {
-  merge(files: File[], onProgress?: (n: number, total: number) => void): Promise<MergeResult>;
+  merge(files: File[], onProgress?: (n: number, total: number) => void, opts?: { bookmarks?: boolean; keepMetadata?: boolean }): Promise<MergeResult>;
   compress(file: File, opts: CompressOptions, onProgress?: (n: number, total: number) => void): Promise<CompressResult>;
   imagesToPDF(files: File[], onProgress?: (n: number, total: number) => void): Promise<Blob>;
   extractText(file: File, onProgress?: (n: number, total: number) => void): Promise<TextExtractResult>;
