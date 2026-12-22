@@ -12,6 +12,7 @@ export interface App {
   readonly accent: string;
   readonly accentBg: string;
   readonly accentMuted: string;
+  readonly accentSolid: string;
   readonly buttonVariant: 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'help' | 'danger' | 'contrast';
   readonly miniSub: string;
   readonly shortDesc: string;

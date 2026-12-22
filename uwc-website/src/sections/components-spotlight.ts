@@ -5,12 +5,12 @@ import { FEATURES, STATS, APPS_USING } from '../data/spotlight.js';
 @customElement('website-components-spotlight')
 export class WebsiteComponentsSpotlight extends LitElement {
   static override styles = css`
-    :host { display: block; }
+    :host { display: block; --hi: #9496ff; }
     h2, p { margin: 0; }
 
     .spotlight {
       padding: 6rem 0;
-      background: linear-gradient(140deg, #0f0c29 0%, #1e1b4b 35%, #2d2960 65%, #1a1040 100%);
+      background: var(--uwc-surface-ink);
       position: relative;
       overflow: hidden;
     }
@@ -22,7 +22,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
       right: -8%;
       width: 680px;
       height: 680px;
-      background: radial-gradient(circle, rgba(99,102,241,0.22) 0%, transparent 68%);
+      background: radial-gradient(circle, rgba(148,150,255,0.20) 0%, transparent 68%);
       pointer-events: none;
     }
 
@@ -33,7 +33,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
       left: -8%;
       width: 560px;
       height: 560px;
-      background: radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 65%);
+      background: radial-gradient(circle, rgba(148,150,255,0.12) 0%, transparent 65%);
       pointer-events: none;
     }
 
@@ -45,7 +45,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #a5b4fc;
+      color: var(--hi);
       margin-bottom: 1.375rem;
     }
 
@@ -53,22 +53,23 @@ export class WebsiteComponentsSpotlight extends LitElement {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #6366f1;
+      background: var(--hi);
       display: inline-block;
     }
 
     .section-title {
       font-size: clamp(2.125rem, 4.5vw, 3.25rem);
-      font-weight: 900;
-      letter-spacing: -0.04em;
+      font-weight: 800;
+      letter-spacing: -0.03em;
       line-height: 1.08;
-      color: #fff;
+      font-family: var(--uwc-font-display);
+      color: var(--uwc-ink-text);
       margin-bottom: 1.375rem;
     }
 
     .section-title em {
       font-style: normal;
-      background: linear-gradient(90deg, #a5b4fc 0%, #c4b5fd 100%);
+      background: linear-gradient(90deg, #9496ff 0%, #c9a6ff 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -77,7 +78,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
     .section-sub {
       font-size: 1.125rem;
       line-height: 1.75;
-      color: #c7d2fe;
+      color: var(--uwc-ink-text-muted);
       max-width: 52ch;
       margin-bottom: 3.5rem;
     }
@@ -91,7 +92,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
 
     .stats-wrap uwc-card {
       --uwc-card-bg: rgba(255,255,255,0.05);
-      --uwc-card-border: 1px solid rgba(165,180,252,0.18);
+      --uwc-card-border: 1px solid rgba(148,150,255,0.2);
       --uwc-card-body-padding: 1.375rem 1rem;
       backdrop-filter: blur(8px);
       text-align: center;
@@ -99,8 +100,9 @@ export class WebsiteComponentsSpotlight extends LitElement {
 
     .stat-number {
       font-size: 2.125rem;
-      font-weight: 900;
-      color: #fff;
+      font-weight: 800;
+      font-family: var(--uwc-font-display);
+      color: var(--uwc-ink-text);
       line-height: 1;
       margin-bottom: 0.375rem;
       letter-spacing: -0.03em;
@@ -108,7 +110,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
 
     .stat-label {
       font-size: 0.8rem;
-      color: #a5b4fc;
+      color: var(--hi);
       font-weight: 600;
       letter-spacing: 0.02em;
     }
@@ -119,13 +121,13 @@ export class WebsiteComponentsSpotlight extends LitElement {
       width: 1.5rem;
       height: 1.5rem;
       border-radius: 50%;
-      background: rgba(99,102,241,0.3);
-      border: 1px solid rgba(165,180,252,0.35);
+      background: rgba(148,150,255,0.28);
+      border: 1px solid rgba(148,150,255,0.4);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 0.6rem;
-      color: #a5b4fc;
+      color: var(--hi);
       font-weight: 900;
       margin-top: 0.125rem;
     }
@@ -134,13 +136,13 @@ export class WebsiteComponentsSpotlight extends LitElement {
       display: block;
       font-size: 0.9375rem;
       font-weight: 700;
-      color: #e0e7ff;
+      color: var(--uwc-ink-text);
       margin-bottom: 0.25rem;
     }
 
     .feat-body span {
       font-size: 0.8125rem;
-      color: #8b9fcc;
+      color: var(--uwc-ink-text-muted);
       line-height: 1.55;
     }
 
@@ -164,14 +166,14 @@ export class WebsiteComponentsSpotlight extends LitElement {
       gap: 0.5rem;
       flex-wrap: wrap;
       font-size: 0.8rem;
-      color: #6b7db3;
+      color: var(--uwc-ink-text-muted);
       position: relative;
       z-index: 1;
     }
 
     .used-in-label {
       font-weight: 600;
-      color: #6b7db3;
+      color: var(--uwc-ink-text-muted);
       margin-right: 0.25rem;
     }
 
@@ -184,7 +186,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
       border-radius: 999px;
       padding: 0.2rem 0.65rem;
       font-size: 0.75rem;
-      color: #a5b4fc;
+      color: var(--hi);
       font-weight: 500;
     }
   `;
@@ -204,7 +206,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
           </h2>
 
           <p class="section-sub">
-            Every tool on UWCkit is powered by <strong style="color:#e0e7ff">UWC Components</strong> —
+            Every tool on UWCkit is powered by <strong style="color:var(--uwc-ink-text)">UWC Components</strong> —
             a production-grade, framework-agnostic web component library built on open
             web standards. The same components you see in our apps are available for
             your own projects.
@@ -242,7 +244,7 @@ export class WebsiteComponentsSpotlight extends LitElement {
             </uwc-button>
             <uwc-link
               size="lg"
-              style="--uwc-link-color: #e0e7ff;"
+              style="--uwc-link-color: var(--uwc-ink-text);"
               href="https://components.uwckit.com/theme-designer/"
               target="_blank"
               icon="box-arrow-up-right"

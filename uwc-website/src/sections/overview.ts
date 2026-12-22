@@ -12,7 +12,7 @@ export class WebsiteOverview extends LitElement {
 
     .overview {
       padding: 5rem 0;
-      background: linear-gradient(135deg, #f8faff 0%, #eff6ff 100%);
+      background: var(--uwc-surface-raised);
     }
 
     .section-hd {
@@ -26,7 +26,7 @@ export class WebsiteOverview extends LitElement {
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--uwc-primary-color, #6366f1);
+      color: var(--uwc-color-primary);
       margin-bottom: 0.75rem;
     }
 
@@ -34,7 +34,8 @@ export class WebsiteOverview extends LitElement {
       font-size: clamp(1.625rem, 3vw, 2.25rem);
       font-weight: 800;
       letter-spacing: -0.025em;
-      color: var(--uwc-text-color, #111827);
+      font-family: var(--uwc-font-display);
+      color: var(--uwc-text);
       margin-bottom: 0.75rem;
     }
 
@@ -43,7 +44,7 @@ export class WebsiteOverview extends LitElement {
       margin: 0 auto;
       font-size: 1rem;
       line-height: 1.7;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
     }
 
     .tool-card-wrap {
@@ -63,7 +64,7 @@ export class WebsiteOverview extends LitElement {
       height: 200px;
       object-fit: cover;
       object-position: top center;
-      border-bottom: 1px solid var(--uwc-surface-border, #e5e7eb);
+      border-bottom: 1px solid var(--uwc-border);
     }
 
     .card-img-wrap { position: relative; }
@@ -100,13 +101,14 @@ export class WebsiteOverview extends LitElement {
     .card-name {
       font-size: 1.0625rem;
       font-weight: 700;
-      color: var(--uwc-text-color, #111827);
+      font-family: var(--uwc-font-display);
+      color: var(--uwc-text);
     }
 
     .card-desc {
       font-size: 0.9375rem;
       line-height: 1.6;
-      color: var(--uwc-text-color-secondary, #6b7280);
+      color: var(--uwc-text-secondary);
       margin: 0;
     }
 
