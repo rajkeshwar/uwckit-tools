@@ -41,7 +41,7 @@ export const TOOLS = [
     features: [
       ['Live paginated preview', 'See chapters flow across real book pages with page numbers and a custom header.'],
       ['Book, Question and Notes modes', 'One editor, three document types — including exam question papers with sections, marks and ruled answer space.'],
-      ['Themes, covers and watermarks', 'Four book themes, custom cover blocks, header text and an optional watermark.'],
+      ['Themes, covers and watermarks', 'Six technical-book themes (Blueprint, Sketchbook, Folio, Monograph, Codex, Clarity) with print-safe white pages, syntax-highlighted code and Mermaid diagrams, plus custom covers, header text and an optional watermark.'],
       ['PDF, EPUB and HTML export', 'Print to PDF, generate an EPUB 3 e-book, or save a self-contained HTML file.'],
       ['Diagrams and code', 'Mermaid diagrams, math-friendly layouts and syntax-highlighted code blocks.'],
       ['AI-ready writing guide', 'Download an instruction file that teaches any AI assistant BookCraft’s block syntax.'],

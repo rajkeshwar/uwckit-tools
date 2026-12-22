@@ -44,10 +44,11 @@ client-side.
 
 ```
 api/export-epub.js          Vercel serverless EPUB generator
-index.html                  CDN links (uwckit, marked, highlight.js, fonts) + <bc-app>
+index.html                  CDN links (uwckit, marked, highlight.js, mermaid) + <bc-app>
 src/
   main.ts                   Injects chrome CSS, defines & mounts <bc-app>
-  styles/chrome.ts          App-frame layout + 4 book themes + minimal uwc tokens
+  styles/themes.ts          The six book themes: tokens, CSS, Mermaid config, fonts, EPUB CSS
+  styles/chrome.ts          App-frame layout + page chrome + minimal uwc tokens
   core/
     controller.ts           AppController — all state + behaviour
     markdown.ts             Custom :::tag processing, pagination, TOC

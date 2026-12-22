@@ -5,13 +5,12 @@
 // ═══════════════════════════════════════════════════════════════
 import { LitElement, html, type TemplateResult } from 'lit';
 import { controller } from '../core/controller.js';
-import { MARGIN_OPTIONS, PAPER_OPTIONS, type BookTheme, type PaperSize } from '../core/types.js';
+import { MARGIN_OPTIONS, PAPER_OPTIONS, type BookTheme, type EpubEdition, type PaperSize } from '../core/types.js';
+import { THEMES, DEFAULT_THEME } from '../styles/themes.js';
 
-const THEMES: { id: BookTheme; title: string; subtitle: string }[] = [
-  { id: 'classic',     title: 'Classic',       subtitle: 'Serif · warm' },
-  { id: 'handwritten', title: 'Handwritten',   subtitle: 'Script · personal' },
-  { id: 'modern',      title: 'Modern Clean',  subtitle: 'Sans · crisp' },
-  { id: 'academic',    title: 'Dark Academic', subtitle: 'Dark · scholarly' },
+const EPUB_EDITIONS: { label: string; value: EpubEdition }[] = [
+  { label: 'Dark', value: 'dark' },
+  { label: 'Light', value: 'light' },
 ];
 
 export class BcInspector extends LitElement {
@@ -23,10 +22,10 @@ export class BcInspector extends LitElement {
     tab:      { type: String },
   };
 
-  theme: BookTheme = 'classic';
-  margin = '2.4cm';
+  theme: BookTheme = DEFAULT_THEME;
+  margin = '3cm';
   fontSize = '11pt';
-  paper: PaperSize = 'a5';
+  paper: PaperSize = 'a4';
   /** Active tab — set from outside (sidebar nav) or by the user. */
   tab = 'page';
 
@@ -62,11 +61,12 @@ export class BcInspector extends LitElement {
           <uwc-grid cols="2" gap="sm" class="insp-body">
             ${THEMES.map((t) => html`
               <uwc-card interactive ?outline=${this.theme !== t.id} ?ink=${this.theme === t.id}
-                title=${t.title} subtitle=${t.subtitle} role="button" tabindex="0"
+                title=${t.label} subtitle=${t.subtitle} role="button" tabindex="0"
                 aria-pressed=${this.theme === t.id}
                 @click=${() => c.setTheme(t.id)}
                 @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.setTheme(t.id); } }}></uwc-card>`)}
           </uwc-grid>
+          <p class="insp-note">Pages are always white, so printing uses ink only for text, code and diagrams.</p>
         </uwc-tab-panel>
 
         <uwc-tab-panel header="Export" value="export" icon="box-arrow-up-right">
@@ -74,7 +74,13 @@ export class BcInspector extends LitElement {
             <uwc-message severity="info" .closable=${false}>Everything is generated in your browser — nothing is uploaded.</uwc-message>
             <uwc-button fluid icon="file-earmark-pdf" label="Print to PDF" @uwc-click=${() => c.showPrintTip()}></uwc-button>
             <uwc-button fluid variant="secondary" outline icon="filetype-html" label="Download HTML" @uwc-click=${() => void c.exportAs('html')}></uwc-button>
+            <div class="insp-row">
+              <span class="insp-row-label">EPUB pages</span>
+              <uwc-selectbutton size="small" label="EPUB pages" .options=${EPUB_EDITIONS} .value=${c.epubEdition}
+                @uwc-change=${(e: Event) => { e.stopPropagation(); const v = (e as CustomEvent<{ value: EpubEdition }>).detail.value; if (v) { c.setEpubEdition(v); this.requestUpdate(); } }}></uwc-selectbutton>
+            </div>
             <uwc-button fluid variant="secondary" outline icon="book" label="Generate EPUB" @uwc-click=${() => void c.exportAs('epub')}></uwc-button>
+            <p class="insp-note">Dark suits phones and tablets; choose Light for e-ink readers.</p>
             <uwc-button fluid variant="secondary" outline icon="filetype-md" label="Download Markdown" @uwc-click=${() => void c.exportAs('md')}></uwc-button>
           </uwc-stack>
         </uwc-tab-panel>

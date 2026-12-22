@@ -58,7 +58,7 @@ System.out.println(c.equals(d));  // TRUE  — correct way
 Always use \`BigDecimal\` with the **String constructor** for monetary values. Never use \`float\` or \`double\` for money.
 :::
 
-\`\`\`java
+\`\`\`java Money.java
 // Never use double for money!
 System.out.println(0.1 + 0.2);  // 0.30000000000000004
 
@@ -87,6 +87,15 @@ Always power-of-2 capacity
 :::
 
 HashMap uses an array of *buckets*. Entries are stored in linked lists (Java 8+: red-black trees when bucket exceeds 8 entries).
+
+\`\`\`mermaid
+flowchart LR
+  K([key]) --> H["hash(key)"]
+  H --> I{"index = hash & (n-1)"}
+  I --> B0[(bucket 0)]
+  I --> B5[(bucket 5)]
+  B5 --> L["list / tree of entries"]
+\`\`\`
 
 :::two-col
 **ArrayList** excels at random access by index — O(1). It uses a contiguous array giving excellent CPU cache locality.
@@ -156,7 +165,9 @@ commentary after the Markdown.
 ## SHARED FORMATTING (all three modes)
 - Headings \`#\`, \`##\`, \`###\`; \`**bold**\`, \`*italic*\`, \`~~strike~~\`, and inline code with single backticks
 - Highlight: \`==text==\`  ·  Keyboard key: \`[[kbd: Ctrl+S]]\`
-- Lists, tables, blockquotes, fenced code blocks
+- Lists, tables, blockquotes, fenced code blocks. Add a file name after the
+  language on the opening fence to caption a listing, e.g. \`java HashMapDemo.java\`
+- Number sections in headings (\`### 2.1 HashMap Internals\`); the theme styles the number
 - Callout boxes — \`:::info\` … \`:::\` (also \`:::warning\` \`:::danger\` \`:::tip\` \`:::note\` \`:::sidebar\`)
 - Two columns — \`:::two-col\` … \`:::\`   ·   Figure — \`:::figure{Caption}\` … \`:::\`
 - Diagrams — a fenced \`mermaid\` block (flowcharts, etc.):

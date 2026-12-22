@@ -4,11 +4,21 @@
  * using epub-gen-memory (pure JS, no native binaries — works on Vercel).
  *
  * POST /api/export-epub
- * Body: { title, author, theme, chapters }
+ * Body: { title, author, theme, edition, css, fontsUrl, chapters }
+ *   css      — the theme stylesheet built in the browser (src/styles/themes.ts → epubCss)
+ *   fontsUrl — a fonts.googleapis.com css2 URL; its TrueType files are embedded
+ *   chapters — [{ title, content }], code already highlighted, diagrams as PNG data: URLs
  * Response: application/epub+zip binary stream
+ *
+ * Keep this file identical to /api/export-epub.js at the repo root.
  */
 
 import lib from 'epub-gen-memory';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 const epub = lib.default || lib;
 
 export const config = {
@@ -19,39 +29,61 @@ export const config = {
   },
 };
 
+const MAX_CSS = 200_000;
+const FONT_CSS_PREFIX = 'https://fonts.googleapis.com/css2?';
+const FONT_FILE_PREFIX = 'https://fonts.gstatic.com/';
+const IMAGE_EXT = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp', 'svg+xml': 'svg' };
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  let workDir = null;
   try {
     const {
       title    = 'My Book',
       author   = 'BookCraft',
       chapters = [],
-      theme    = 'classic',
-    } = req.body;
+      css      = '',
+      fontsUrl = '',
+    } = req.body || {};
 
-    if (!chapters || chapters.length === 0) {
+    if (!Array.isArray(chapters) || chapters.length === 0) {
       return res.status(400).json({ error: 'No chapters provided' });
     }
 
-    // Options object — no content here
+    // Inline images (uploads, rendered diagrams) arrive as data: URLs, which
+    // epub-gen-memory cannot fetch. Write them to per-request temp files in
+    // os.tmpdir() (writable on Vercel) and link those; removed in `finally`.
+    workDir = await mkdtemp(join(tmpdir(), 'bookcraft-epub-'));
+    let imageCount = 0;
+    const content = [];
+    for (const [i, ch] of chapters.entries()) {
+      const html = await inlineImagesToFiles(sanitiseHTML(String(ch.content || '<p></p>')), workDir, () => ++imageCount);
+      content.push({
+        title: String(ch.title || (i === 0 ? title : `Chapter ${i + 1}`)),
+        content: html,
+      });
+    }
+
+    const themeCss = typeof css === 'string' && css.trim() && css.length <= MAX_CSS
+      ? stripCssImports(css)
+      : LEGACY_CSS;
+    const embedded = await embedFonts(fontsUrl);
+
     const options = {
-      title,
+      title: String(title),
       author,
       publisher: 'BookCraft',
       lang: 'en',
-      css: buildThemeCSS(theme),
+      css: embedded.css + themeCss,
+      fonts: embedded.fonts,
       tocTitle: 'Table of Contents',
-      appendChapterTitles: false,
+      prependChapterTitles: false,
+      // A missing font must not sink the whole book; readers fall back to the next family.
+      ignoreFailedDownloads: true,
     };
-
-    // Content is the second argument, chapter HTML key is `content` (not `data`)
-    const content = chapters.map((ch, i) => ({
-      title:   ch.title || (i === 0 ? title : `Chapter ${i + 1}`),
-      content: sanitiseHTML(ch.content || '<p></p>'),
-    }));
 
     const epubBuffer = await epub(options, content);
 
@@ -59,7 +91,7 @@ export default async function handler(req, res) {
       throw new Error('epub-gen-memory returned an empty buffer');
     }
 
-    const safeFilename = title
+    const safeFilename = String(title)
       .replace(/[^a-z0-9\s-]/gi, '')
       .trim()
       .replace(/\s+/g, '-')
@@ -78,6 +110,8 @@ export default async function handler(req, res) {
       error: 'EPUB generation failed',
       detail: err.message,
     });
+  } finally {
+    if (workDir) await rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
 }
 
@@ -91,64 +125,72 @@ function sanitiseHTML(html) {
     .replace(/\s+data-[a-z-]+=["'][^"']*["']/gi, '');
 }
 
-function buildThemeCSS(theme) {
-  const base = `
-    body { margin: 0; padding: 0; }
-    p { margin: 0 0 0.85em; }
+/** Replace src="data:image/…;base64,…" with file:// URLs of temp files (which epub-gen-memory can read). */
+async function inlineImagesToFiles(html, dir, nextId) {
+  const re = /src=(["'])data:image\/([a-z+]+);base64,([A-Za-z0-9+/=\s]+)\1/gi;
+  const writes = [];
+  const out = html.replace(re, (_m, q, type, data) => {
+    const ext = IMAGE_EXT[type.toLowerCase()];
+    if (!ext) return 'src=""';
+    const file = join(dir, `img-${nextId()}.${ext}`);
+    writes.push(writeFile(file, Buffer.from(data.replace(/\s+/g, ''), 'base64')));
+    return `src=${q}${pathToFileURL(file).href}${q}`;
+  });
+  await Promise.all(writes);
+  return out;
+}
+
+/** The client CSS should be self-contained; never let it pull remote resources. */
+function stripCssImports(css) {
+  return css.replace(/@import[^;]+;/gi, '').replace(/url\(\s*['"]?(?!data:)[^)]*\)/gi, 'none');
+}
+
+/**
+ * Fetch a Google Fonts css2 stylesheet server-side (Google serves TrueType to
+ * non-browser clients, the most widely supported EPUB font format) and turn it
+ * into epub-gen-memory font entries plus @font-face rules pointing at ./fonts/.
+ */
+async function embedFonts(fontsUrl) {
+  const none = { css: '', fonts: [] };
+  if (typeof fontsUrl !== 'string' || !fontsUrl.startsWith(FONT_CSS_PREFIX)) return none;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch(fontsUrl, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    if (!r.ok) return none;
+    const sheet = await r.text();
+    const fonts = [];
+    const faces = [];
+    for (const block of sheet.split('@font-face').slice(1)) {
+      const family = block.match(/font-family:\s*'([^']+)'/)?.[1];
+      const style = block.match(/font-style:\s*(\w+)/)?.[1] || 'normal';
+      const weight = block.match(/font-weight:\s*(\d+)/)?.[1] || '400';
+      const url = block.match(/url\((https:[^)]+\.ttf)\)/)?.[1];
+      if (!family || !url || !url.startsWith(FONT_FILE_PREFIX)) continue;
+      const filename = `${family.replace(/[^a-z0-9]+/gi, '')}-${weight}${style === 'italic' ? 'i' : ''}.ttf`;
+      if (fonts.some((f) => f.filename === filename)) continue;
+      fonts.push({ filename, url });
+      faces.push(`@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};src:url(./fonts/${filename}) format('truetype')}`);
+    }
+    return { css: faces.join('\n') + '\n', fonts };
+  } catch {
+    return none;
+  }
+}
+
+/** Fallback for older clients that send no CSS. */
+const LEGACY_CSS = `
+    body { margin: 0; padding: 0; font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; color: #1a1a1a; }
+    p { margin: 0 0 0.75em; }
+    h1, h2, h3 { line-height: 1.2; color: #14213d; }
     img { max-width: 100%; height: auto; display: block; margin: 0.8em auto; }
-    pre { background: #f5f5f5; padding: 12px; border-radius: 4px; overflow-x: auto; font-size: 0.82em; }
-    code { font-family: monospace; font-size: 0.85em; }
+    pre { background: #f5f5f5; padding: 12px; border-radius: 4px; white-space: pre-wrap; font-size: 0.85em; }
+    code { font-family: monospace; font-size: 0.9em; }
     blockquote { margin: 1em 0; padding: 0.5em 1em; border-left: 3px solid #ccc; color: #555; }
     table { width: 100%; border-collapse: collapse; margin: 1em 0; }
-    th { padding: 8px 12px; text-align: left; font-weight: 600; }
+    th { padding: 8px 12px; text-align: left; font-weight: 600; border-bottom: 1px solid #333; }
     td { padding: 7px 12px; border-bottom: 1px solid #e0e0e0; }
     hr { border: none; border-top: 1px solid #ccc; margin: 1.5em 0; }
-    mark { background: #fff3b0; padding: 0 2px; border-radius: 2px; }
+    mark { background: #fff3b0; padding: 0 2px; }
     ul, ol { margin: 0.5em 0 0.85em 1.5em; }
-    li { margin: 0.25em 0; }
-  `;
-
-  const themes = {
-    classic: `
-      body { font-family: Georgia, 'Times New Roman', serif; font-size: 1em; line-height: 1.85; color: #1a1a1a; }
-      h1 { font-family: Georgia, serif; font-size: 2em; font-weight: 400; color: #1a2744; border-bottom: 2px solid #b8860b; padding-bottom: 0.3em; margin: 0 0 0.5em; }
-      h2 { font-family: Georgia, serif; font-size: 1.5em; font-weight: 400; color: #1a2744; border-bottom: 1px solid #d4b896; padding-bottom: 0.2em; margin: 1.5em 0 0.5em; }
-      h3 { font-size: 1.2em; font-weight: 600; color: #3a3a3a; margin: 1.2em 0 0.4em; }
-      p { text-align: justify; hyphens: auto; }
-      blockquote { border-left-color: #b8860b; background: #faf8f3; font-style: italic; }
-      th { background: #1a2744; color: #fff; }
-      tr:nth-child(even) td { background: #faf8f3; }
-    `,
-    modern: `
-      body { font-family: Arial, Helvetica, sans-serif; font-size: 0.95em; line-height: 1.75; color: #0f172a; }
-      h1 { font-size: 2em; font-weight: 700; color: #1e40af; letter-spacing: -0.5px; margin: 0 0 0.5em; }
-      h2 { font-size: 1.4em; font-weight: 700; color: #1e3a5f; border-left: 4px solid #3b82f6; padding-left: 10px; margin: 1.5em 0 0.5em; }
-      h3 { font-size: 1.1em; font-weight: 600; color: #1e40af; margin: 1.2em 0 0.35em; }
-      blockquote { border-left-color: #3b82f6; background: #eff6ff; color: #1e3a5f; }
-      th { background: #1e40af; color: #fff; }
-      tr:nth-child(even) td { background: #f8fafc; }
-      mark { background: #dbeafe; color: #1e40af; }
-    `,
-    academic: `
-      body { font-family: Palatino, 'Palatino Linotype', Georgia, serif; font-size: 0.95em; line-height: 1.9; color: #2c2018; }
-      h1 { font-size: 2em; font-weight: 600; color: #3d2800; text-align: center; border-bottom: 1px solid #b8860b; padding-bottom: 0.4em; margin: 0 0 0.5em; }
-      h2 { font-size: 1.4em; font-weight: 300; font-style: italic; color: #4a2c00; margin: 1.5em 0 0.5em; }
-      h3 { font-size: 1.1em; font-weight: 700; color: #5a3810; margin: 1.2em 0 0.4em; }
-      p { text-align: justify; hyphens: auto; }
-      blockquote { border-left-color: #b8860b; background: rgba(184,134,11,0.06); font-style: italic; color: #5a4030; }
-      th { background: #4a2c00; color: #fdf7ef; }
-      tr:nth-child(even) td { background: rgba(184,134,11,0.05); }
-    `,
-    handwritten: `
-      body { font-family: Georgia, serif; font-size: 1em; line-height: 1.9; color: #2d2520; }
-      h1 { font-size: 2em; font-weight: 700; color: #3d2800; border-bottom: 2px solid #c8a96e; padding-bottom: 0.3em; margin: 0 0 0.5em; }
-      h2 { font-size: 1.5em; font-weight: 700; color: #4a3520; border-bottom: 1px dashed #c8a96e; padding-bottom: 0.15em; margin: 1.5em 0 0.4em; }
-      h3 { font-size: 1.2em; font-weight: 700; color: #5a4030; margin: 1.2em 0 0.35em; }
-      blockquote { border-left-color: #c8a96e; background: rgba(200,169,110,0.1); font-style: italic; }
-      th { background: #5a3820; color: #fefcf5; }
-      tr:nth-child(even) td { background: rgba(200,169,110,0.07); }
-    `,
-  };
-
-  return base + (themes[theme] || themes.classic);
-}
+`;
