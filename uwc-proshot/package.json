@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start":     "web-dev-server --config web-dev-server.config.mjs",
-    "build":     "tsc --noEmit && rollup -c rollup.config.js",
+    "build":     "tsc --noEmit && rollup -c rollup.config.js && node ../scripts/finalize-standalone.mjs proshot",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

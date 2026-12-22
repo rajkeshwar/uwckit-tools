@@ -21,7 +21,7 @@ for (const t of TOOLS) {
   if (!skipBuild) {
     console.log(`\n▶ building ${t.dir} (base /${t.path}/)`);
     const r = spawnSync('npm', ['run', 'build', '-w', t.dir], {
-      cwd: root, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production', BASE_PATH: `/${t.path}/` },
+      cwd: root, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production', BASE_PATH: `/${t.path}/`, SITE_MODE: 'paths' },
     });
     if (r.status !== 0) process.exit(r.status ?? 1);
   }

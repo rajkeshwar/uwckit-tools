@@ -24,7 +24,14 @@ export const MODULES: ToolModule[] = [
   { id: 'proshot',   name: 'ProShot',     tagline: 'AI Headshot Studio',     icon: 'person-bounding-box', tone: 'info',    path: 'proshot',   dir: 'uwc-proshot' },
 ];
 
-/** Link to a sibling tool — works on the production sub-path layout and in per-app dev servers. */
+/**
+ * Link to a sibling tool. Handles three layouts: per-app dev servers (/uwc-x/),
+ * one-subdomain-per-tool production (resume.example.com → pdfstudio.example.com)
+ * and the single-domain sub-path layout (/resume/).
+ */
 export function moduleHref(m: ToolModule): string {
-  return location.pathname.startsWith('/uwc-') ? `/${m.dir}/` : `/${m.path}/`;
+  if (location.pathname.startsWith('/uwc-')) return `/${m.dir}/`;
+  const sub = location.hostname.match(/^(bookcraft|resume|pdfstudio|proshot)\.(.+)$/);
+  if (sub) return `${location.protocol}//${m.path}.${sub[2]}${location.port ? ':' + location.port : ''}/`;
+  return `/${m.path}/`;
 }
