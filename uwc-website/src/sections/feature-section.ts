@@ -34,7 +34,7 @@ export class WebsiteFeatureSection extends LitElement {
 
     .feat-shot { width: 100%; height: auto; display: block; }
 
-    .feat-app-icon { display:inline-flex; font-size: 2.75rem; line-height: 1; margin-bottom: 0.5rem; }
+    .feat-app-icon { display:inline-flex; justify-content:center; align-self:center; font-size: 2.75rem; line-height: 1; margin-bottom: 0.5rem; }
     .feat-cta { text-decoration: none; display: inline-block; }
 
     .feat-h2 {
