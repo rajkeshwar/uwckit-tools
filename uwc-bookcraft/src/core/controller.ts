@@ -5,9 +5,10 @@
 //  every action here. DOM lookups use the stable ids from the
 //  original BookCraft markup.
 // ═══════════════════════════════════════════════════════════════
-import type { BookTheme, DocMode, PaperSize, PreviewMode } from './types.js';
+import type { BookTheme, DocMode, EpubEdition, PaperSize, PreviewMode } from './types.js';
 import { THEME_LABELS, PAPERS } from './types.js';
 import { SAMPLE, QUESTION_SAMPLE, NOTES_SAMPLE } from './sample.js';
+import { DEFAULT_THEME, ensureThemeFonts } from '../styles/themes.js';
 import { imageStore } from './images.js';
 import {
   configureMarked, renderBody, generateTOC,
@@ -26,12 +27,16 @@ export type ToastSeverity = 'info' | 'success' | 'warn' | 'error';
 class AppController {
   // ── State ──────────────────────────────────────────────────
   docMode: DocMode = 'book';
-  theme: BookTheme = 'classic';
+  theme: BookTheme = DEFAULT_THEME;
   isDark = true;
   previewMode: PreviewMode = 'book';
-  margin = '2.4cm';
+  margin = '3cm';
   fontSize = '11pt';
-  paper: PaperSize = 'a5';
+  paper: PaperSize = 'a4';
+  /** EPUB colour edition — dark pages by default; light suits e-ink readers. */
+  epubEdition: EpubEdition = 'dark';
+  /** Settles when the current preview's fonts and diagrams have rendered (print waits on it). */
+  private diagramsReady: Promise<void> = Promise.resolve();
   runHead = true;
   pageNums = true;
   wmDraft = false;
@@ -69,6 +74,7 @@ class AppController {
     this.pushUndo(SAMPLE);
     this.updateUndoRedoBtns();
     this.applyModeToChrome();
+    this.watchPreviewWidth();
     this.render();
     ed?.focus({ preventScroll: true });
     // The shared <tools-frame> owns the persisted light/dark scheme; mirror it.
@@ -132,14 +138,32 @@ class AppController {
     // The preview is one continuous sheet with dashed "Page Break" markers; paper size,
     // running header and folios apply to print / PDF and the HTML export.
     prev.innerHTML = buildSinglePage(body, this.theme, this.margin, this.fontSize, this.decor(), this.docMode);
+    this.fitPreview();
 
     highlightCode(prev);
     const pages = this.docMode === 'book' ? prev.querySelectorAll('.page-break-visual').length + 1 : 1;
     this.updateStats(words, pages);
 
-    renderMermaid(prev);
+    this.diagramsReady = Promise.all([ensureThemeFonts(this.theme), renderMermaid(prev, this.theme)]).then(() => undefined);
     if (this.docMode === 'book') setTimeout(() => generateTOC(prev), 50);
     if (this.previewMode === 'plain') this.applyPreviewModeStyles();
+  }
+
+  /** Pages render at true paper width; zoom them down to fit the preview column. */
+  private fitPreview(): void {
+    const prev = this.preview;
+    if (!prev) return;
+    const cs = getComputedStyle(prev);
+    const avail = prev.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const pw = parseFloat(PAPERS[this.paper].width);
+    if (avail > 0 && pw > 0) prev.style.setProperty('--pz', String(Math.min(1, avail / pw)));
+  }
+
+  private watchPreviewWidth(): void {
+    const prev = this.preview;
+    if (!prev || typeof ResizeObserver === 'undefined') return;
+    let raf = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => this.fitPreview()); }).observe(prev);
   }
 
   /** Status-bar counters, the preview badge and the header breadcrumb. */
@@ -343,6 +367,7 @@ class AppController {
   }
 
   setPaper(v: PaperSize): void { this.paper = v; this.syncPageSettings(); this.scheduleRender(); }
+  setEpubEdition(v: EpubEdition): void { this.epubEdition = v; }
   setRunHead(on: boolean): void { this.runHead = on; this.scheduleRender(); }
   setPageNums(on: boolean): void { this.pageNums = on; this.scheduleRender(); }
   setDraftMark(on: boolean): void { this.wmDraft = on; this.scheduleRender(); }
@@ -382,8 +407,7 @@ class AppController {
     this.isDark = dark;
     window.isDark = dark;
     (document.querySelector('tools-frame') as (HTMLElement & { applyScheme?: (d: boolean) => void }) | null)?.applyScheme?.(dark);
-    // Mermaid diagrams pick their theme from the scheme — re-render.
-    void this.render();
+    // Book pages stay white in either scheme; nothing to re-render.
   }
   toggleDark(): void { this.setDark(!this.isDark); }
 
@@ -420,6 +444,7 @@ class AppController {
   private ctx(): ExportContext {
     return {
       md: this.editor?.value ?? '',
+      title: this.docTitle(),
       mode: this.docMode,
       theme: this.theme,
       margin: this.margin,
@@ -432,10 +457,17 @@ class AppController {
       runHead: this.runHead ? this.docTitle() : null,
       pageNums: this.pageNums,
       wmDraft: this.wmDraft,
+      epubEdition: this.epubEdition,
     };
   }
 
-  doPrint(): void { doPrint(this.margin, this.fontSize, this.paper, this.runHead ? this.docTitle() : null, this.pageNums); }
+  doPrint(): void {
+    void doPrint({
+      margin: this.margin, fontSize: this.fontSize, paper: this.paper,
+      runHead: this.runHead ? this.docTitle() : null, pageNums: this.pageNums,
+      theme: this.theme, mode: this.docMode,
+    }, this.diagramsReady);
+  }
   downloadAIInstructions(): void {
     downloadAIInstructions();
     this.closeModal('ai-guide-modal');
@@ -458,7 +490,7 @@ class AppController {
     }
 
     if (type === 'epub') {
-      this.showToast('Building EPUB on server…', 'info', true);
+      this.showToast(`Building ${this.epubEdition} EPUB…`, 'info', true);
       try {
         const { blob, filename } = await exportEPUB(this.ctx());
         dlBlob(blob, filename);

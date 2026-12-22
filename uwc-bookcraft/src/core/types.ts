@@ -2,8 +2,10 @@
 //  BookCraft — shared types
 // ═══════════════════════════════════════════════════════════════
 
-/** The four book/paper themes that style the rendered preview & exports. */
-export type BookTheme = 'classic' | 'handwritten' | 'modern' | 'academic';
+import { THEMES, type ThemeId } from '../styles/themes.js';
+
+/** The six book themes (see styles/themes.ts) that style the preview and every export. */
+export type BookTheme = ThemeId;
 
 /** Top-level document mode chosen from the header select. */
 export type DocMode = 'book' | 'question' | 'notes';
@@ -47,20 +49,30 @@ export interface MenuItem {
   danger?: boolean;
 }
 
+/** Side margins for A4 / Letter (A5 scales them by 0.7). Code, diagrams and tables
+ *  extend a quarter of the margin into it, so they get a wider measure than the text. */
 export const MARGIN_OPTIONS: SelectOption[] = [
-  { label: 'Narrow', value: '1.5cm' },
-  { label: 'Normal', value: '2.4cm' },
-  { label: 'Wide',   value: '3.2cm' },
+  { label: 'Narrow (2 cm)',   value: '2cm' },
+  { label: 'Normal (3 cm)',   value: '3cm' },
+  { label: 'Wide (3.5 cm)',   value: '3.5cm' },
 ];
 
 export type PaperSize = 'a5' | 'a4' | 'letter';
 
 /** Paper presets: preview width, aspect ratio and the CSS @page size keyword. */
-export const PAPERS: Record<PaperSize, { label: string; width: string; ratio: string; css: string; short: string }> = {
-  a5:     { label: 'A5 (book)', width: '559px', ratio: '148 / 210',  css: 'A5',     short: 'A5' },
-  a4:     { label: 'A4',        width: '794px', ratio: '210 / 297',  css: 'A4',     short: 'A4' },
-  letter: { label: 'Letter',    width: '816px', ratio: '8.5 / 11',   css: 'letter', short: 'Letter' },
+export const PAPERS: Record<PaperSize, { label: string; width: string; ratio: string; css: string; short: string; heightMm: number; marginScale: number }> = {
+  a4:     { label: 'A4',        width: '794px', ratio: '210 / 297',  css: 'A4',     short: 'A4',     heightMm: 297,   marginScale: 1 },
+  a5:     { label: 'A5 (book)', width: '559px', ratio: '148 / 210',  css: 'A5',     short: 'A5',     heightMm: 210,   marginScale: 0.7 },
+  letter: { label: 'Letter',    width: '816px', ratio: '8.5 / 11',   css: 'letter', short: 'Letter', heightMm: 279.4, marginScale: 1 },
 };
+
+/** The chosen margin, scaled for the paper (A5 pages get proportionally smaller margins). */
+export function effectiveMargin(margin: string, paper: PaperSize): string {
+  const m = margin.match(/^([\d.]+)(cm|mm|in|px|pt)$/);
+  if (!m) return margin;
+  const v = parseFloat(m[1]!) * PAPERS[paper].marginScale;
+  return `${+v.toFixed(3)}${m[2]}`;
+}
 
 export const PAPER_OPTIONS: SelectOption[] = (Object.keys(PAPERS) as PaperSize[]).map((k) => ({ label: PAPERS[k].label, value: k }));
 
@@ -72,9 +84,7 @@ export const FONTSIZE_OPTIONS: SelectOption[] = [
   { label: 'X-Large (15 pt)',    value: '15pt'   },
 ];
 
-export const THEME_LABELS: Record<BookTheme, string> = {
-  classic:     'Classic',
-  handwritten: 'Handwritten',
-  modern:      'Modern Clean',
-  academic:    'Dark Academic',
-};
+export const THEME_LABELS = Object.fromEntries(THEMES.map((t) => [t.id, t.label])) as Record<BookTheme, string>;
+
+/** EPUB colour edition: dark pages (default) or light pages for e-ink readers. */
+export type EpubEdition = 'dark' | 'light';

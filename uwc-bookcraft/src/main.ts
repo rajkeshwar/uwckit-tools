@@ -4,7 +4,7 @@
  * @uwckit/components (+ @uwckit/layouts) are loaded via CDN in index.html
  * and register the uwc-* custom elements globally — they are the design
  * source of truth. This module injects the BookCraft chrome stylesheet
- * (app-frame layout + the four book themes + minimal uwc-* token tweaks),
+ * (app-frame layout + the six book themes from styles/themes.ts + minimal uwc-* token tweaks),
  * then defines and mounts <bc-app>, which boots the AppController.
  */
 import { chromeCss } from './styles/chrome.js';

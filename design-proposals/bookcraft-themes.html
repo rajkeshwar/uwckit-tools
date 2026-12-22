@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en" data-uwc-theme="lumen">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookCraft — Book themes for technical writing (proposal, A4)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/themes/index.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/components/dist/index.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@uwckit/layouts/dist/index.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<link rel="stylesheet" href="shared.css">
+
+<!-- Specimen fonts. One <link> per family group so a single bad request can't drop them all. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=DM+Serif+Display&family=Sora:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..800;1,8..60,300..800&family=Source+Sans+3:ital,wght@0,400..700;1,400..700&family=Source+Code+Pro:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..800&family=Inter+Tight:wght@600..900&family=JetBrains+Mono:ital,wght@0,400..700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Fira+Code:wght@400..600&family=Fira+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400..800;1,400..800&family=Atkinson+Hyperlegible+Mono:ital,wght@0,400..700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shantell+Sans:ital,wght,BNCE,INFM@0,300..800,-100..100,0..100;1,300..800,-100..100,0..100&family=Caveat:wght@500..700&display=swap">
+
+<style>
+/* ═════════════════ Page chrome (Lumen tokens) ═════════════════ */
+body{overflow:auto;height:auto}
+.wrap{max-width:1320px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.lede{font-size:1.06rem;line-height:1.65;color:var(--uwc-text-secondary);max-width:76ch;margin:0}
+.toc{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.7rem 0;margin:1.5rem 0 0;background:color-mix(in srgb,var(--uwc-surface-sunken) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--uwc-border)}
+.toc a{font:600 .8rem var(--uwc-font-family);color:var(--uwc-text-secondary);text-decoration:none;padding:.35rem .7rem;border-radius:999px;border:1px solid var(--uwc-border);background:var(--uwc-surface)}
+.toc a:hover{color:var(--uwc-color-primary);border-color:var(--uwc-color-primary)}
+.seg{margin-left:auto;display:inline-flex;border:1px solid var(--uwc-border);border-radius:999px;overflow:hidden;background:var(--uwc-surface)}
+.seg button{font:600 .78rem var(--uwc-font-family);color:var(--uwc-text-secondary);background:none;border:0;padding:.4rem .8rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--uwc-color-primary);color:#fff}
+section.block{padding-top:3rem;scroll-margin-top:3.5rem}
+.h2{font:800 1.55rem/1.2 var(--uwc-font-display);letter-spacing:-.015em;margin:.3rem 0 .6rem}
+.h3{font:700 1.05rem var(--uwc-font-display);margin:0 0 .4rem;display:block}
+.prose{color:var(--uwc-text-secondary);line-height:1.65;max-width:80ch}
+.prose code,.tbl code,.list code,.dec code{font-family:var(--uwc-font-mono);font-size:.86em;background:var(--uwc-surface-sunken);padding:.05em .35em;border-radius:4px;color:var(--uwc-text)}
+.panel{background:var(--uwc-surface);border:1px solid var(--uwc-border);border-radius:var(--uwc-radius-lg,12px);padding:1.25rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1rem}
+.list{margin:.4rem 0 0;padding-left:1.1rem;color:var(--uwc-text-secondary);line-height:1.6;display:grid;gap:.35rem}
+.list b{color:var(--uwc-text)}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+.tbl th{text-align:left;font:700 .7rem var(--uwc-font-family);letter-spacing:.08em;text-transform:uppercase;color:var(--uwc-text-muted);padding:.55rem .6rem;border-bottom:1px solid var(--uwc-border)}
+.tbl td{padding:.55rem .6rem;border-bottom:1px solid var(--uwc-border);vertical-align:top;color:var(--uwc-text-secondary)}
+.tbl td:first-child{color:var(--uwc-text);font-weight:600}
+.bad{color:var(--uwc-color-danger)!important;font-weight:600}
+.good{color:var(--uwc-color-success)!important;font-weight:600}
+.find{display:grid;grid-template-columns:2rem 1fr;gap:.2rem .8rem;padding:1rem 0;border-top:1px solid var(--uwc-border)}
+.find:first-of-type{border-top:0}
+.find .n{font:800 1.1rem var(--uwc-font-display);color:var(--uwc-color-primary)}
+.find p{margin:.15rem 0 0;color:var(--uwc-text-secondary);line-height:1.6}
+.find .where{font:500 .74rem var(--uwc-font-mono);color:var(--uwc-text-muted)}
+.find.epub .n{color:var(--uwc-color-danger)}
+pre.snippet{font:400 .8rem/1.6 var(--uwc-font-mono);background:#1b1e2e;color:#e6e8f2;border-radius:10px;padding:1rem 1.1rem;overflow:auto;margin:.6rem 0 0}
+pre.snippet .c{color:#8a91b4}pre.snippet .k{color:#c4b5fd}pre.snippet .s{color:#a7f3d0}pre.snippet .p{color:#fcd34d}
+.dec{display:grid;grid-template-columns:2.2rem 1fr;gap:.15rem .8rem;align-items:start}
+.dec .ic{grid-row:span 2;width:2.2rem;height:2.2rem;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--uwc-color-success) 16%,transparent);color:var(--uwc-color-success);font:800 1rem var(--uwc-font-display)}
+.dec b{font:700 .98rem var(--uwc-font-display)}
+.dec p{margin:0;color:var(--uwc-text-secondary);line-height:1.55;font-size:.92rem}
+.lig{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.6rem}
+.lig div{flex:1;min-width:150px;background:#fff;color:#1a1a1a;border:1px solid #e6e7ee;border-radius:10px;padding:.7rem .9rem}
+.lig small{display:block;font:700 .66rem var(--uwc-font-family);letter-spacing:.1em;text-transform:uppercase;color:#6b7080;margin-bottom:.3rem}
+.lig span{font:500 1.35rem 'Fira Code',monospace;letter-spacing:.06em}
+
+/* Theme cards */
+.tcard{display:flex;flex-direction:column;gap:.5rem;text-decoration:none;color:inherit;background:var(--uwc-surface);border:1px solid var(--uwc-border);border-radius:14px;padding:1.1rem 1.15rem 1rem;transition:border-color .15s,transform .15s;position:relative}
+.tcard:hover{border-color:var(--uwc-color-primary);transform:translateY(-2px)}
+.tcard .ord{position:absolute;top:.75rem;right:.85rem;font:800 .72rem var(--uwc-font-display);color:var(--uwc-text-muted)}
+.tcard .sample{height:96px;border-radius:8px;background:#fff;border:1px solid #ececf2;padding:.75rem .9rem;color:#1a1a1a;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:.3rem}
+.tcard .sample .a{font-size:1.55rem;line-height:1.05}
+.tcard .sample .b{font-size:.8rem;line-height:1.4;color:#444}
+.tcard .sample .m{font-size:.72rem;color:#555}
+.tcard .nm{font:800 1.08rem var(--uwc-font-display)}
+.tcard .tg{font-size:.85rem;color:var(--uwc-text-secondary);line-height:1.5}
+.tcard .meta{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:auto}
+
+/* Theme section */
+.theme-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.stage2{background:#d9dce6;border-radius:16px;padding:30px 20px 34px;overflow-x:auto;position:relative}
+html[data-uwc-color-scheme="dark"] .stage2{background:#2a2f4a}
+.scale-note{position:absolute;right:14px;top:8px;font:600 .68rem var(--uwc-font-family);letter-spacing:.06em;text-transform:uppercase;color:#5a6075}
+.below{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:1rem;margin-top:1rem;align-items:start}
+@media (max-width:980px){.below{grid-template-columns:1fr}}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
+.spec dt{font:700 .66rem var(--uwc-font-family);letter-spacing:.1em;text-transform:uppercase;color:var(--uwc-text-muted);margin-top:.7rem}
+.spec dt:first-child{margin-top:0}
+.spec dd{margin:.15rem 0 0;font-size:.9rem;line-height:1.5;color:var(--uwc-text)}
+.sw{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem}
+.sw span{display:flex;align-items:center;gap:.4rem;font:500 .74rem var(--uwc-font-mono);color:var(--uwc-text-secondary)}
+.sw i{width:1.25rem;height:1.25rem;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(127,127,127,.35) inset}
+.glyphs{font-size:1.1rem;letter-spacing:.04em;padding:.55rem .7rem;background:#fff;color:#1a1a1a;border:1px solid #ececf2;border-radius:8px;margin-top:.35rem;white-space:nowrap;overflow:hidden}
+
+/* ═════════════════ Specimen: shared book structure (A4) ═════════════════
+   Every theme is the SAME markup; themes only set tokens + a few overrides.
+   This is the architecture proposed for chrome.ts (see "How it would be built").
+   A4 layout: 150 mm text column (≈ 75 characters), code / figures / tables run
+   7.5 mm wider on each side (165 mm ≈ 80 code columns). */
+.sheets{display:flex;gap:26px;align-items:flex-start;justify-content:center;width:max-content;margin:0 auto}
+.pg{box-sizing:border-box;width:210mm;min-height:297mm;position:relative;background:var(--paper,#fff);color:var(--ink);flex:none;
+  font-family:var(--body);font-size:var(--size);line-height:var(--lh);font-weight:var(--wt,400);
+  font-optical-sizing:auto;font-kerning:normal;text-rendering:optimizeLegibility;text-align:left;
+  padding:var(--mt,22mm) var(--mo,30mm) var(--mb,24mm) var(--mi,30mm);box-shadow:0 6px 26px rgba(20,24,40,.22)}
+.pg *{box-sizing:border-box}
+.pg p{margin:0 0 var(--pgap,.6em);hyphens:auto;text-wrap:pretty;orphans:3;widows:3}
+.pg strong{font-weight:var(--strong,700);color:var(--ink-strong,var(--ink))}
+.pg em{font-style:italic}
+.pg .rh{position:absolute;top:11mm;left:var(--mi,30mm);right:var(--mo,30mm);display:flex;justify-content:space-between;font-family:var(--ui);font-size:8pt;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);line-height:1}
+.pg .folio{position:absolute;bottom:12mm;right:var(--mo,30mm);font-family:var(--ui);font-size:8.5pt;color:var(--muted);line-height:1}
+.pg .spec-tag{position:absolute;bottom:12mm;left:var(--mi,30mm);font:600 6.5pt var(--uwc-font-family);letter-spacing:.12em;text-transform:uppercase;color:#b4b8c6;display:none}
+.pg .over{position:absolute;bottom:-1.7rem;left:0;right:0;text-align:center;font:600 .78rem var(--uwc-font-family);color:#b42318}
+.pg .listing,.pg .fig,.pg .tblwrap{margin-left:var(--wide,-7.5mm);margin-right:var(--wide,-7.5mm)}
+
+/* Chapter opener */
+.opener{margin:0 0 1.2em}
+.opener .ch-label{display:block;font-family:var(--ui);font-size:8.5pt;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.opener .ch-num{display:block;font-family:var(--head);font-size:48pt;line-height:1;color:var(--accent);margin:.1em 0 .12em}
+.opener h2{font-family:var(--head);font-weight:var(--hw,600);font-size:var(--h2s,26pt);line-height:1.12;color:var(--head-ink);margin:0;letter-spacing:var(--htrack,-.01em);text-wrap:balance}
+.opener .ch-sub{font-family:var(--body);font-style:italic;color:var(--muted);margin:.4em 0 0;font-size:1.02em}
+.goals{display:none}
+.pg h3{font-family:var(--head);font-weight:var(--h3w,600);font-size:var(--h3s,13pt);line-height:1.25;color:var(--head-ink);margin:1.15em 0 .5em;break-after:avoid}
+.pg h3 .sn{color:var(--accent);margin-right:.35em;font-variant-numeric:lining-nums}
+
+/* Inline code — tinted ink, never "error red"; x-height matched to body via font-size-adjust */
+.pg code{font-family:var(--mono);font-size:var(--icode,.9em);font-size-adjust:var(--fsa,none);background:var(--icode-bg);color:var(--icode-ink);padding:.06em .3em;border-radius:.22em;font-variant-ligatures:none;white-space:nowrap}
+
+/* Code listing: caption + block + numbered annotations */
+.listing{margin:.8em 0 .9em;break-inside:avoid}
+.listing .cap{font-family:var(--ui);font-size:8.8pt;line-height:1.3;color:var(--muted);margin:0 0 .35em;display:flex;gap:.5em;align-items:baseline}
+.listing .cap b{color:var(--accent);font-weight:700;letter-spacing:.04em}
+.listing .cap .file{font-family:var(--mono);color:var(--ink)}
+.pg pre{margin:0;font-family:var(--mono);font-size:var(--code,9.2pt);line-height:1.48;background:var(--code-bg);color:var(--code-ink,var(--ink));border:var(--code-border,0);border-left:var(--code-bar,0);border-radius:var(--code-r,0);padding:.8em 1em;white-space:pre-wrap;overflow:visible;tab-size:2;font-variant-ligatures:none;counter-reset:ln}
+.pg pre .ln{display:block}
+.pg pre .k{color:var(--kw);font-weight:var(--kww,600)}
+.pg pre .t{color:var(--ty)}
+.pg pre .s{color:var(--st)}
+.pg pre .n{color:var(--nu)}
+.pg pre .f{color:var(--fn);font-weight:var(--fnw,500)}
+.pg pre .c{color:var(--cm);font-style:italic}
+.co{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--accent);color:var(--co-ink,#fff);font:700 7pt/1 var(--ui);font-style:normal;vertical-align:.12em;margin-left:.45em}
+.ann{list-style:none;margin:.5em 0 0;padding:0 0 0 .2em;font-family:var(--ui);font-size:9pt;line-height:1.42;color:var(--ink);display:grid;gap:.25em}
+.ann li{display:grid;grid-template-columns:1.8em 1fr;align-items:baseline}
+.ann .co{margin:0}
+
+/* Figure */
+.fig{margin:.8em 0 .9em;break-inside:avoid}
+.fig .mm{background:var(--fig-bg,transparent);border:var(--fig-border,0);border-radius:var(--fig-r,0);padding:var(--fig-pad,.5em 0);text-align:center;min-height:30mm;display:grid;place-items:center}
+.fig .mm svg{max-width:100%;height:auto}
+/* On the page, diagrams get a fixed height budget (labels stay ≥ 8 pt); on e-readers they scale with the screen width. */
+.sheets:not(.t-before) .fig .mm svg{height:var(--fh,46mm);width:auto;max-width:100%}
+.sheets .fig .mm[data-src="seq"]{--fh:50mm}
+.ereader h3 .sn{position:static!important;margin-right:.35em!important}
+.fig .mm .label,.fig .mm .nodeLabel,.fig .mm .edgeLabel{text-transform:none;letter-spacing:normal}
+.fig figcaption,.tcap{font-family:var(--ui);font-size:9pt;line-height:1.4;color:var(--muted);margin-top:.45em}
+.fig figcaption b,.tcap b{color:var(--accent);font-weight:700;margin-right:.3em}
+
+/* Table — booktabs style by default: rules, no reversed-out header */
+.pg table{width:100%;border-collapse:collapse;font-family:var(--tbl,var(--ui));font-size:var(--tsz,9.4pt);line-height:1.35;font-variant-numeric:tabular-nums lining-nums;margin:.2em 0 0;border-top:var(--t-top,1.2pt solid var(--ink));border-bottom:var(--t-top,1.2pt solid var(--ink))}
+.pg th{text-align:left;font-weight:var(--thw,600);padding:.5em .6em;border-bottom:var(--t-mid,.6pt solid var(--ink));color:var(--th-ink,var(--ink));background:var(--th-bg,transparent);letter-spacing:var(--th-track,0)}
+.pg td{padding:.45em .6em;border-bottom:var(--t-row,.4pt solid var(--rule))}
+.pg tr:last-child td{border-bottom:0}
+.pg td code{white-space:nowrap}
+.tblwrap{margin:.8em 0 .9em;break-inside:avoid}
+.tblwrap .tcap{margin:0 0 .4em}
+
+/* Callout */
+.tip{margin:.9em 0 .7em;padding:.65em .9em;background:var(--tip-bg);border-left:var(--tip-bar,2.5pt solid var(--accent));border-radius:var(--tip-r,0);font-size:.95em;break-inside:avoid}
+.tip .tl{display:block;font-family:var(--ui);font-size:8.4pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.15em}
+.tip p{margin:0}
+
+/* ═════════════════ EPUB reader mock ═════════════════ */
+.reader-wrap{display:flex;flex-direction:column;align-items:center;gap:.6rem}
+.reader{width:400px;max-width:100%;border-radius:34px;background:#0b0b0e;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 1.5px #2b2b33}
+.reader .screen{border-radius:22px;overflow:hidden;height:660px;position:relative;background:var(--paper)}
+.reader .status{display:flex;justify-content:space-between;padding:12px 22px 0;font:600 10px var(--uwc-font-family);color:var(--muted);letter-spacing:.04em}
+.reader .screen::after{content:'';position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--paper));pointer-events:none}
+.pg.ereader{width:auto;min-height:0;height:auto;padding:16px 22px 0;box-shadow:none;--wide:0;font-size:calc(var(--size) * 1.12)}
+.pg.ereader .opener{margin-bottom:.9em}
+.pg.ereader .opener .ch-num{font-size:34pt}
+.pg.ereader .opener h2{font-size:calc(var(--h2s,26pt) * .8)}
+.pg.ereader pre{font-size:calc(var(--code,9.2pt) * 1.05)}
+.reader-cap{font:700 .7rem var(--uwc-font-family);letter-spacing:.1em;text-transform:uppercase;color:var(--uwc-text-muted)}
+.mmsrc{font-family:Georgia,serif;font-size:.95em;line-height:1.85;color:#1a1a1a;text-align:left;white-space:normal;word-break:break-word}
+
+/* ═════════════════ BEFORE — today's Classic, reproduced from chrome.ts (A4, 2.4 cm margins) ═════════════════ */
+.t-before{--paper:#fff;--ink:#1a1a1a;--body:'Crimson Pro',Georgia,serif;--size:11pt;--lh:1.85;--head:'DM Serif Display',serif;--ui:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+  --head-ink:#1a2744;--accent:#1a2744;--muted:#8a8fa8;--rule:#e8e0d4;--code:.79em;--icode:.83em;--code-bg:#f8f9fa;--code-bar:3px solid #94a3b8;--code-r:0 6px 6px 0;--code-ink:#374151;
+  --icode-bg:#f3f4f6;--icode-ink:#b91c1c;--kw:#d73a49;--ty:#6f42c1;--st:#032f62;--nu:#005cc5;--fn:#6f42c1;--cm:#6a737d;--kww:400;--fnw:400;--wide:0;
+  --mt:2.4cm;--mb:2.4cm;--mi:2.4cm;--mo:2.4cm;--pgap:.9em;--tsz:.9em;--tbl:'Crimson Pro',serif;--t-top:0;--t-mid:0;--th-bg:#1a2744;--th-ink:#fff;--thw:600;
+  --tip-bg:#f0fdf4;--tip-bar:3px solid #22c55e;--tip-r:6px;--fig-bg:#fff;--fig-border:1px solid #e5e7eb;--fig-r:6px;--fig-pad:12px}
+.t-before p{text-align:justify}
+.t-before .opener{text-align:center;padding:1.2em 0;border-top:2px solid #1a1a1a;border-bottom:2px solid #1a1a1a;margin:1.2em 0 1.4em}
+.t-before .opener .ch-label{font-size:.73em;font-weight:600;letter-spacing:.2em;opacity:.6;color:#1a1a1a}
+.t-before .opener .ch-num{display:none}
+.t-before .opener h2{font-size:1.75em;font-weight:400;color:#1a1a1a}
+.t-before .opener .ch-sub{display:none}
+.t-before h3{font-family:'Crimson Pro',serif;font-size:1.25em;color:#3a3a3a}
+.t-before h3 .sn{color:#3a3a3a}
+.t-before .cap,.t-before .ann,.t-before .co{display:none}
+.t-before .fig .mm{max-width:430px;margin:0 auto}
+.t-before .fig figcaption{font-family:'Crimson Pro',serif;font-style:italic;font-size:.83em;text-align:center;color:#666}
+.t-before .fig figcaption b,.t-before .tcap b{color:#666;font-weight:400}
+.t-before .tcap{display:none}
+.t-before th{font-size:.85em;padding:8px 12px}.t-before td{padding:7px 12px}
+.t-before tbody tr:nth-child(even){background:#faf8f3}
+.t-before .tip{padding:11px 15px 11px 36px;position:relative;color:#14532d;font-size:.94em}
+.t-before .tip::before{content:'✦';position:absolute;left:13px;top:13px;color:#22c55e;font-size:15px}
+.t-before .tip .tl{font-family:'Crimson Pro',serif;font-size:.8em;color:#14532d}
+.t-before .rh{font-size:8.5px;font-weight:600;top:calc(2.4cm * .45);left:2.4cm;right:2.4cm;border-bottom:1px solid rgba(0,0,0,.12);padding-bottom:3px;color:#8a8fa8}
+.t-before .folio{font-size:9.5px;color:#aaa;left:0!important;right:0!important;text-align:center;bottom:8px}
+/* Today's EPUB export: api/export-epub.js CSS (Georgia, monospace, no highlighting, diagrams as source text) */
+.reader.epubnow{--paper:#fff;--ink:#1a1a1a;--muted:#888;--body:Georgia,'Times New Roman',serif;--head:Georgia,serif;--ui:Georgia,serif;--mono:monospace;--size:10.5pt;--lh:1.85;--code:.82em;--code-bg:#f5f5f5;--code-bar:0;--code-r:4px;--icode-bg:transparent;--icode-ink:#1a1a1a;--head-ink:#1a2744}
+.reader.epubnow .opener{border:0;padding:0;text-align:left;margin:0 0 .8em}
+.reader.epubnow .opener .ch-label{display:none}
+.reader.epubnow .opener h2{font-family:Georgia,serif;font-size:1.5em;color:#1a2744;border-bottom:1px solid #d4b896;padding-bottom:.2em}
+.reader.epubnow h3{font-family:Georgia,serif}
+.reader.epubnow .fig .mm{border:0;padding:0;max-width:none;min-height:0;display:block}
+
+/* ═════════════════ 1 · BLUEPRINT — engineering / systems (new, listed first) ═════════════════ */
+.t-blueprint{--paper:#fff;--ink:#161b26;--body:'IBM Plex Serif',Georgia,serif;--size:10.4pt;--lh:1.56;--head:'IBM Plex Sans',system-ui,sans-serif;--ui:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;--tbl:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;
+  --head-ink:#0b2f6b;--accent:#0b5cd5;--muted:#5c6670;--rule:#d5e2f5;--code:9.2pt;--icode:.9em;--code-bg:#f3f7fd;--code-border:.75pt solid #c6d8f3;--code-r:0 0 3px 3px;
+  --icode-bg:#eef3fc;--icode-ink:#0b2f6b;--kw:#0b3d91;--ty:#6929c4;--st:#0e6e3a;--nu:#a2191f;--fn:#161b26;--cm:#5c6670;--hw:600;--h2s:26pt;--h3s:13pt;
+  --tip-bg:#f3f7fd;--tip-bar:2.5pt solid #0b5cd5;--fig-bg:radial-gradient(circle,#c9d8ef 0.6px,transparent 0.8px) 0 0/9px 9px,#fbfcff;--fig-border:.75pt solid #c6d8f3;--fig-pad:.7em .5em;
+  --t-top:.9pt solid #0b2f6b;--t-mid:.6pt solid #0b2f6b;--th-ink:#0b2f6b;--th-track:.03em;--bar:#0b2f6b;--bar-ink:#dbe7fb;--bar-b:#8fb8ff;--line:#c6d8f3}
+.t-blueprint .opener{display:grid;grid-template-columns:auto 1fr;column-gap:.55em;align-items:end;border-bottom:.75pt solid var(--line);padding-bottom:.9em}
+.t-blueprint .opener .ch-label{grid-column:1/-1;font-family:var(--mono);letter-spacing:.14em}
+.t-blueprint .opener .ch-num{font-family:var(--mono);font-weight:600;font-size:56pt;letter-spacing:-.04em;grid-row:2;margin:0}
+.t-blueprint .opener .ch-num::before{content:'0'}
+.t-blueprint .opener h2{grid-row:2;align-self:end;padding-bottom:.2em}
+.t-blueprint .opener .ch-sub{grid-column:1/-1;font-family:var(--ui);font-style:normal;font-size:.95em}
+.t-blueprint h3{position:relative}
+.t-blueprint h3 .sn{position:absolute;right:100%;margin-right:.7em;font-family:var(--mono);font-weight:500;font-size:.86em;top:.12em}
+.t-blueprint .listing .cap{background:var(--bar);color:var(--bar-ink);margin:0;padding:.4em .8em;border-radius:3px 3px 0 0;font-family:var(--mono);font-size:8.4pt;letter-spacing:.04em}
+.t-blueprint .listing .cap b{color:var(--bar-b)}.t-blueprint .listing .cap .file{color:#fff}
+.t-blueprint .co{border-radius:2px;font-family:var(--mono)}
+.t-blueprint .tip .tl{font-family:var(--mono);letter-spacing:.1em}
+.t-blueprint.dark{--paper:#0d1420;--ink:#d7deea;--head-ink:#a9c8ff;--accent:#6aa6ff;--muted:#8d99ab;--rule:#22324a;--code-bg:#111c2e;--code-border:.75pt solid #263955;
+  --icode-bg:#16233a;--icode-ink:#bcd4ff;--kw:#86b6ff;--ty:#c9a8ff;--st:#7fd6a2;--nu:#ff9e94;--fn:#eef3fb;--cm:#8d99ab;--tip-bg:#111c2e;--tip-bar:2.5pt solid #6aa6ff;
+  --fig-bg:radial-gradient(circle,#25364f .6px,transparent .8px) 0 0/9px 9px,#0f1828;--fig-border:.75pt solid #263955;--th-ink:#a9c8ff;--co-ink:#0d1420;--bar:#18315c;--line:#263955}
+
+/* ═════════════════ 2 · SKETCHBOOK — Handwritten, rebuilt ═════════════════ */
+.t-sketch{--paper:#fffdf7;--ink:#2b2a33;--body:'Shantell Sans',system-ui,sans-serif;--size:10.4pt;--lh:1.55;--head:'Caveat',cursive;--ui:'Shantell Sans',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --head-ink:#2b2a33;--accent:#d6336c;--muted:#6f6d7a;--rule:#2b2a33;--code:9pt;--icode:.9em;--code-bg:#fff;--code-border:1.3pt solid #2b2a33;--code-r:7px 9px 6px 10px;
+  --icode-bg:#fff3a8;--icode-ink:#2b2a33;--kw:#c2255c;--ty:#1864ab;--st:#237032;--nu:#b8400b;--fn:#2b2a33;--cm:#64626e;--hw:700;--h2s:36pt;--h3w:700;--h3s:19pt;
+  --tip-bg:#fff3a8;--tip-bar:0;--t-top:1.3pt solid #2b2a33;--t-mid:1.3pt solid #2b2a33;--t-row:.6pt dashed #8f8d99;--fig-pad:.2em 0;--hl:#ffe066}
+.t-sketch .pg{font-variation-settings:'INFM' 55,'BNCE' 0}
+.t-sketch .opener .ch-label{font-family:var(--head);font-size:17pt;letter-spacing:.02em;text-transform:none;color:var(--accent)}
+.t-sketch .opener .ch-label::after{content:' ' attr(data-n) ' →'}
+.t-sketch .opener .ch-num{display:none}
+.t-sketch .opener h2{display:inline;line-height:1;background:linear-gradient(transparent 55%,var(--hl) 55%,var(--hl) 88%,transparent 88%);padding:0 .1em}
+.t-sketch .opener .ch-sub{margin-top:.5em}
+.t-sketch h3{line-height:1.05;margin:.8em 0 .3em}
+.t-sketch h3 .sn{color:var(--accent)}
+.t-sketch .listing .cap{font-family:var(--head);font-size:15pt;color:var(--ink)}
+.t-sketch .listing .cap .file{font-family:var(--mono);font-size:8.6pt}
+.t-sketch .co{border-radius:48% 52% 50% 46%}
+.t-sketch .tip{transform:rotate(-.6deg);box-shadow:2px 4px 0 rgba(0,0,0,.07);padding:.75em 1em;margin:1em .3em .8em}
+.t-sketch .tip .tl{font-family:var(--head);font-size:16pt;text-transform:none;letter-spacing:0;color:var(--ink)}
+.t-sketch .fig figcaption,.t-sketch .tcap{font-family:var(--head);font-size:14pt;color:var(--muted)}
+.t-sketch .pg table{border-left:1.3pt solid var(--ink);border-right:1.3pt solid var(--ink);border-radius:4px}
+.t-sketch th{font-family:var(--head);font-size:14.5pt;font-weight:700;padding:.2em .6em}
+.t-sketch.dark{--paper:#1f1e26;--ink:#ecebf2;--head-ink:#f4f3f8;--accent:#ff8fb1;--muted:#aeacba;--rule:#ecebf2;--code-bg:#27262f;--code-border:1.3pt solid #d9d7e3;
+  --icode-bg:#4a4426;--icode-ink:#fff3b0;--kw:#ff8fb1;--ty:#74c0fc;--st:#8ce99a;--nu:#ffc078;--fn:#f4f3f8;--cm:#aeacba;--tip-bg:#3d3722;
+  --t-top:1.3pt solid #ecebf2;--t-mid:1.3pt solid #ecebf2;--t-row:.6pt dashed #6a6876;--co-ink:#1f1e26;--hl:rgba(255,224,102,.3)}
+
+/* ═════════════════ 3 · FOLIO — Classic, rebuilt ═════════════════ */
+.t-folio{--paper:#fff;--ink:#1c1a17;--ink-strong:#0f0e0c;--body:'Source Serif 4',Georgia,serif;--size:11pt;--lh:1.5;--head:'Source Serif 4',Georgia,serif;--ui:'Source Sans 3',system-ui,sans-serif;--mono:'Source Code Pro',ui-monospace,monospace;
+  --head-ink:#14213d;--accent:#8c1c13;--muted:#6b645a;--rule:#d9cfbd;--code:9.4pt;--icode:.9em;--fsa:ex-height .47;--code-bg:#f7f4ee;--code-bar:2pt solid #cbbd9f;
+  --icode-bg:#f3efe6;--icode-ink:#14213d;--kw:#8c1c13;--ty:#14213d;--st:#2f6b3a;--nu:#8a4b08;--fn:#0f0e0c;--cm:#6d665c;--tip-bg:#f7f2e7;--tip-bar:2.5pt solid #b08d57;--h2s:28pt;--h3s:13.5pt}
+.t-folio p{text-align:justify}
+.t-folio .opener{border-top:.75pt solid var(--ink);padding-top:.9em}
+.t-folio .opener .ch-num{font-weight:300;font-size:40pt;font-variation-settings:'opsz' 60}
+.t-folio .opener h2{font-variation-settings:'opsz' 48}
+.t-folio .opener .ch-label{font-variant:small-caps;text-transform:lowercase;letter-spacing:.16em;font-size:11pt}
+.t-folio h3{font-variation-settings:'opsz' 20}
+.t-folio th{font-variant:small-caps;text-transform:lowercase;letter-spacing:.06em;font-size:10pt}
+.t-folio.dark{--paper:#1a1714;--ink:#e8e1d6;--ink-strong:#fff8ec;--head-ink:#ecdcbc;--accent:#e8836c;--muted:#aaa094;--rule:#3a342c;--code-bg:#221e1a;--code-bar:2pt solid #5a4f3f;
+  --icode-bg:#2b261f;--icode-ink:#f0e3c8;--kw:#f2917f;--ty:#ecdcbc;--st:#a9cc8f;--nu:#e9b46e;--fn:#fbf6ee;--cm:#aaa094;--tip-bg:#241f19;--co-ink:#1a1714}
+
+/* ═════════════════ 4 · MONOGRAPH — Modern Clean, rebuilt ═════════════════ */
+.t-monograph{--paper:#fff;--ink:#141414;--ink-strong:#000;--body:'Inter',system-ui,sans-serif;--size:10.2pt;--lh:1.55;--head:'Inter Tight','Inter',sans-serif;--ui:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --head-ink:#0a0a0a;--accent:#c4410a;--muted:#6b6b6b;--rule:#e4e4e7;--code:9pt;--icode:.88em;--code-bg:#f4f4f5;--code-bar:3pt solid #141414;
+  --icode-bg:#f1f1f3;--icode-ink:#141414;--kw:#c2410c;--ty:#1d4ed8;--st:#15803d;--nu:#7c3aed;--fn:#000;--cm:#5f5f68;--hw:800;--h2s:30pt;--htrack:-.03em;--h3w:700;--h3s:12.5pt;--strong:650;
+  --tip-bg:#fff4ec;--tip-bar:3pt solid #e2540b;--t-top:1.5pt solid #141414;--t-mid:.75pt solid #141414;--th-track:.06em;--tsz:9.2pt;--big:#e2540b;--sub:#555}
+.t-monograph .opener{border-top:6pt solid var(--ink);padding-top:.8em}
+.t-monograph .opener .ch-label{color:var(--ink);font-weight:700;letter-spacing:.24em;font-size:8pt}
+.t-monograph .opener .ch-num{font-family:var(--head);font-weight:900;font-size:68pt;letter-spacing:-.05em;line-height:.9;color:var(--big);margin:.12em 0 .08em}
+.t-monograph .opener .ch-sub{font-family:var(--ui);font-style:normal;font-weight:500;color:var(--sub)}
+.t-monograph h3 .sn{display:inline-block;color:var(--paper);background:var(--ink);font-size:.78em;padding:.12em .38em;border-radius:2px;vertical-align:.08em}
+.t-monograph th{text-transform:uppercase;font-size:8.2pt;font-weight:700}
+.t-monograph .co{background:var(--ink);color:var(--paper)}
+.t-monograph .listing .cap b{color:var(--ink)}
+.t-monograph.dark{--paper:#0f0f10;--ink:#ececec;--ink-strong:#fff;--head-ink:#fff;--accent:#ff8040;--muted:#a1a1aa;--rule:#2a2a2e;--code-bg:#18181b;--code-bar:3pt solid #ececec;
+  --icode-bg:#202024;--icode-ink:#f4f4f5;--kw:#ff8f57;--ty:#86adff;--st:#72e3a2;--nu:#c8a6ff;--fn:#fff;--cm:#a1a1aa;--tip-bg:#24170f;--tip-bar:3pt solid #ff8040;
+  --t-top:1.5pt solid #ececec;--t-mid:.75pt solid #ececec;--big:#ff8040;--sub:#b4b4bb}
+
+/* ═════════════════ 5 · CODEX — Dark Academic, rebuilt (CS theory / algorithms) ═════════════════ */
+.t-codex{--paper:#fffdf8;--ink:#2a211b;--body:'Newsreader',Georgia,serif;--size:11.2pt;--lh:1.5;--head:'Newsreader',Georgia,serif;--ui:'Fira Sans',system-ui,sans-serif;--mono:'Fira Code',ui-monospace,monospace;--tbl:'Newsreader',serif;
+  --head-ink:#5a1a1f;--accent:#7d2530;--muted:#7a6e60;--rule:#e6dccb;--code:9.2pt;--icode:.88em;--fsa:ex-height .46;--code-bg:#f8f3ea;--code-border:0;
+  --icode-bg:#f4ecdd;--icode-ink:#5a1a1f;--kw:#5a1a1f;--ty:#1f4e5a;--st:#4d6b1f;--nu:#8a5a00;--fn:#2a211b;--cm:#6b5f51;--hw:400;--h2s:30pt;--h3w:600;--h3s:13pt;
+  --tip-bg:transparent;--tip-bar:0;--t-top:1pt solid #2a211b;--t-mid:.5pt solid #2a211b;--tsz:10.4pt;--lnc:#b3a692;--box:#cdbfa6}
+.t-codex p{text-align:justify}
+.t-codex .opener{text-align:center;margin-bottom:1.4em}
+.t-codex .opener .ch-label{font-family:var(--body);font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em;font-size:12pt;color:var(--muted)}
+.t-codex .opener .ch-label::after{content:' ' attr(data-roman);text-transform:uppercase;font-variant:normal;letter-spacing:.1em}
+.t-codex .opener .ch-num{display:none}
+.t-codex .opener h2{font-style:italic;margin-top:.2em;font-variation-settings:'opsz' 72}
+.t-codex .opener::after{content:'❦';display:block;color:#a67c2e;font-size:14pt;margin-top:.35em}
+.t-codex h3{font-variant:small-caps;letter-spacing:.04em;font-weight:500;text-transform:lowercase}
+.t-codex h3 .sn{font-variant:normal;text-transform:none;letter-spacing:0}
+.t-codex pre{border-top:.75pt solid var(--ink);border-bottom:.75pt solid var(--ink);padding-left:2.8em}
+.t-codex pre .ln{position:relative;counter-increment:ln}
+.t-codex pre .ln::before{content:counter(ln);position:absolute;right:calc(100% + 1em);width:2em;text-align:right;color:var(--lnc);font-size:.85em}
+.t-codex .listing .cap{font-family:var(--body);font-size:10pt;font-style:italic}
+.t-codex .listing .cap b{font-style:normal;font-variant:small-caps;text-transform:lowercase;letter-spacing:.06em;font-size:11pt}
+.t-codex .fig figcaption,.t-codex .tcap{font-family:var(--body);font-size:10pt;font-style:italic}
+.t-codex .fig figcaption b,.t-codex .tcap b{font-style:normal;font-variant:small-caps;text-transform:lowercase;letter-spacing:.06em}
+.t-codex .co{font-family:var(--ui)}
+.t-codex .tip{border:.6pt solid var(--box);padding:.7em 1em;font-style:italic}
+.t-codex .tip .tl{font-family:var(--body);font-style:normal;font-variant:small-caps;text-transform:lowercase;font-size:11.5pt;letter-spacing:.06em;color:var(--head-ink)}
+.t-codex .tip .tl::after{content:' 4.1';font-variant:normal}
+.t-codex th{font-style:italic;font-weight:500}
+.t-codex.dark{--paper:#17130f;--ink:#e6dccb;--head-ink:#efbcc0;--accent:#e8939c;--muted:#a69a8c;--rule:#3b3128;--code-bg:#1f1a15;
+  --icode-bg:#2a221b;--icode-ink:#f3d6c8;--kw:#f2a8b0;--ty:#93cbd8;--st:#bcd58f;--nu:#eac270;--fn:#f5eee2;--cm:#a69a8c;--t-top:1pt solid #e6dccb;--t-mid:.5pt solid #e6dccb;--co-ink:#17130f;--lnc:#6f6457;--box:#4a3f33}
+
+/* ═════════════════ 6 · CLARITY — hyperlegible, for learners & classrooms ═════════════════ */
+.t-clarity{--paper:#fff;--ink:#0d1b1e;--body:'Atkinson Hyperlegible Next',system-ui,sans-serif;--size:11pt;--lh:1.55;--head:'Atkinson Hyperlegible Next',system-ui,sans-serif;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--mono:'Atkinson Hyperlegible Mono',ui-monospace,monospace;
+  --head-ink:#0b4f4a;--accent:#0f766e;--muted:#56646a;--rule:#d6e6e3;--code:9.5pt;--icode:.92em;--code-bg:#f1f7f6;--code-border:.75pt solid #cfe3e0;--code-r:5px;
+  --icode-bg:#e8f3f1;--icode-ink:#0b4f4a;--kw:#0b4f4a;--ty:#8a4300;--st:#1b5e20;--nu:#9d174d;--fn:#0d1b1e;--cm:#56646a;--kww:700;--fnw:600;--hw:800;--h2s:26pt;--h3w:750;--h3s:13pt;
+  --tip-bg:#fff8e6;--tip-bar:0;--tip-r:8px;--t-top:0;--t-mid:1pt solid #0b4f4a;--tsz:9.6pt;--mt:19mm;--zebra:#f6faf9;--tip-line:#f0d68a;--tip-tl:#8a5a00;--co-ink:#fff}
+.t-clarity .opener{margin-bottom:.9em}
+.t-clarity .opener .ch-label{display:inline-block;background:var(--accent);color:var(--co-ink);border-radius:999px;padding:.28em .85em;font-weight:700;letter-spacing:.12em}
+.t-clarity .opener .ch-label::after{content:' ' attr(data-n)}
+.t-clarity .opener .ch-num{display:none}
+.t-clarity .opener h2{margin-top:.3em}
+.t-clarity .opener .ch-sub{font-style:normal}
+.t-clarity .goals{display:block;background:var(--code-bg);border-radius:8px;padding:.5em .9em;margin:0 0 .8em;font-size:.92em;line-height:1.4}
+.t-clarity .goals b{display:block;font-size:8.4pt;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.15em}
+.t-clarity .goals ul{margin:0;padding-left:1.1em}
+.t-clarity .goals li{margin:.1em 0}
+.t-clarity .tip{border:1pt solid var(--tip-line);position:relative;padding-left:2.5em}
+.t-clarity .tip::before{content:'💡';position:absolute;left:.75em;top:.6em;font-size:12pt}
+.t-clarity .tip .tl{color:var(--tip-tl)}
+.t-clarity tbody tr:nth-child(even){background:var(--zebra)}
+.t-clarity .pg td{border-bottom:0}
+.t-clarity.dark{--paper:#0e1a1b;--ink:#e3efed;--head-ink:#86e3d6;--accent:#4fd1c1;--muted:#a2b5b4;--rule:#21393a;--code-bg:#132425;--code-border:.75pt solid #24403f;
+  --icode-bg:#173032;--icode-ink:#bdf2ea;--kw:#74e4d5;--ty:#ffbb78;--st:#a0e6a4;--nu:#ff9fc7;--fn:#f4fbfa;--cm:#a2b5b4;--tip-bg:#2a2414;--t-mid:1pt solid #86e3d6;--zebra:#122223;--co-ink:#0e1a1b;--tip-line:#5c4c1f;--tip-tl:#f5c96b}
+
+/* ═════════════════ Print this proposal: A4 sheets only, true size ═════════════════ */
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body{background:#fff}
+  .no-print,.toc,.theme-head,.below,.scale-note,.pg .over{display:none!important}
+  .wrap{padding:0;max-width:none}
+  section.block{padding:0}
+  .stage2{background:none;padding:0;border-radius:0;overflow:visible}
+  .sheets{display:block;zoom:1!important;width:auto}
+  .pg{box-shadow:none!important;break-after:page;margin:0}
+  .pg .spec-tag{display:block}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ═══ Intro ═══ -->
+  <header class="no-print">
+    <uwc-stack gap="sm">
+      <span class="eyebrow">Design proposal · BookCraft · book themes · revision 2 (A4)</span>
+      <h1 class="h1">Book themes for technical writing</h1>
+      <p class="lede">Six themes for books full of code, tables and diagrams, now set for <b>A4</b>. Four of them replace today’s Classic, Modern Clean, Dark Academic and Handwritten; two are new. Each theme is shown as two real A4 pages of the same chapter: prose, two code listings with callouts, a flowchart, a sequence diagram, a table and a tip. Next to each one is its <b>dark EPUB edition</b> on an e-reader screen. Print this page (A4 portrait, 100% scale) to compare the themes on paper: you get one page per sheet, at true size.</p>
+      <uwc-flex gap="xs" wrap="wrap">
+        <uwc-tag value="Proposal only · no app code changed" severity="warning" rounded></uwc-tag>
+        <uwc-tag value="A4 · 150 mm text column" severity="secondary" rounded></uwc-tag>
+        <uwc-tag value="Code colours & diagrams in print and EPUB" severity="info" rounded></uwc-tag>
+        <uwc-tag value="Dark edition for EPUB" severity="secondary" rounded></uwc-tag>
+      </uwc-flex>
+    </uwc-stack>
+  </header>
+
+  <nav class="toc no-print" aria-label="Sections">
+    <a href="#decisions">Your decisions</a><a href="#why">Diagnosis</a><a href="#gallery">The six themes</a><a href="#before">Today</a>
+    <a href="#blueprint">Blueprint</a><a href="#sketch">Sketchbook</a><a href="#folio">Folio</a><a href="#monograph">Monograph</a><a href="#codex">Codex</a><a href="#clarity">Clarity</a>
+    <a href="#output">Print & EPUB</a><a href="#system">Shared upgrades</a><a href="#compare">Compare</a><a href="#build">Build plan</a><a href="#ask">Open questions</a>
+    <span class="seg" role="group" aria-label="Page zoom"><button type="button" data-zoom="fit" aria-pressed="true">Fit pages</button><button type="button" data-zoom="1" aria-pressed="false">Actual size</button></span>
+  </nav>
+
+  <!-- ═══ Decisions ═══ -->
+  <section class="block no-print" id="decisions">
+    <span class="eyebrow">Agreed</span>
+    <h2 class="h2">Your decisions, applied to this revision</h2>
+    <div class="grid3">
+      <div class="panel dec"><span class="ic">1</span><b>Replace the current four</b><p>Classic becomes <b>Folio</b>, Modern Clean becomes <b>Monograph</b>, Dark Academic becomes <b>Codex</b> and Handwritten becomes <b>Sketchbook</b>. The stored IDs stay the same, so saved documents switch over automatically.</p></div>
+      <div class="panel dec"><span class="ic">2</span><b>All six, Blueprint first</b><p>Theme order: <b>Blueprint</b>, <b>Sketchbook</b>, Folio, Monograph, Codex, Clarity. This page and the theme picker use the same order.</p></div>
+      <div class="panel dec"><span class="ic">3</span><b>Everything is A4</b><p>Body text is 10.2–11.2 pt in a 150 mm column, about 75 characters a line. Code, diagrams and tables extend to 165 mm, which fits 74–83 code characters a line depending on the theme’s code font, so most listings don’t wrap.</p></div>
+      <div class="panel dec"><span class="ic">4</span><b>Code colours and diagrams appear in print and in EPUB</b><p>Print already includes them, and the new themes keep it that way. <b>EPUB currently loses both</b>; the fix is in <a href="#output">Print &amp; EPUB</a>. The ligature question was only about how symbols like <code>!=</code> look. They stay exactly as typed, so there’s nothing for you to set.</p></div>
+      <div class="panel dec"><span class="ic">5</span><b>Dark version for EPUB only</b><p>Print and HTML stay on white paper. Each theme gets a dark EPUB palette with its own syntax colours and dark diagrams. Each one is previewed beside its theme below.</p></div>
+      <div class="panel dec"><span class="ic">6</span><b>No Lumen indigo</b><p>Every theme keeps its own accent colour. None of them borrows the app’s brand colour.</p></div>
+    </div>
+  </section>
+
+  <!-- ═══ Diagnosis ═══ -->
+  <section class="block no-print" id="why">
+    <span class="eyebrow">Diagnosis</span>
+    <h2 class="h2">Why Classic prints small, and what EPUB loses</h2>
+    <p class="prose">There is no scaling bug: the print window renders at 100% (<code>--pz</code> is never set, so <code>zoom</code> stays at 1). The print problem is typographic: several choices that look fine on screen add up to small, grey text on paper. EPUB has a separate problem: the diagrams and code colours you see in the preview never reach the file.</p>
+    <div class="grid2" style="margin-top:1rem">
+      <div class="panel">
+        <div class="find"><span class="n">1</span><div><b>Crimson Pro has a small x-height</b><p>Its lowercase letters are short for their point size, so 11 pt Crimson Pro looks about the size of 9.5 pt in a modern book face. The table below measures this live in your browser.</p><span class="where">chrome.ts · .theme-classic font-family</span></div></div>
+        <div class="find"><span class="n">2</span><div><b>Line spacing of 1.85 is too loose</b><p>A book page wants about 1.45–1.55. With extra space between lines, the page reads as light grey stripes and the letters look smaller than they are.</p><span class="where">chrome.ts · line-height:1.85</span></div></div>
+        <div class="find"><span class="n">3</span><div><b>Code shrinks twice</b><p>Code blocks are <code>.79em</code> of body, which is 8.7 pt. Inline code is red on grey, so it reads like an error, and its x-height is unrelated to the text around it.</p><span class="where">chrome.ts · .book-page pre / code:not(pre code)</span></div></div>
+        <div class="find"><span class="n">4</span><div><b>Diagrams get shrunk, even on A4</b><p>Mermaid draws labels at 14 px, then scales the whole SVG into a fixed 430 px box, although the A4 text column is about 612 px wide. Small diagrams survive, but anything wider shrinks: the sequence diagram on this page prints its labels at <b>6.5 pt</b> in today’s Classic (measured), versus 8.3 pt in the proposed themes.</p><span class="where">chrome.ts · .mermaid --mermaid-width · markdown.ts renderMermaid</span></div></div>
+        <div class="find"><span class="n">5</span><div><b>Long code lines are cut off on paper</b><p><code>pre{overflow-x:auto}</code> scrolls on screen. Paper can’t scroll, so anything past the right margin is silently lost.</p><span class="where">chrome.ts · .book-page pre</span></div></div>
+      </div>
+      <div class="panel">
+        <div class="find"><span class="n">6</span><div><b>Small print in the page furniture</b><p>Table headers come out at 8.1–8.4 pt, the running head at 6.4 pt (8.5 px) and folios at 7.1 pt. The print-only header is hard-coded to Georgia, whatever the theme.</p><span class="where">chrome.ts · .running-head, thead th · export.ts · @top-center</span></div></div>
+        <div class="find"><span class="n">7</span><div><b>Every theme mixes the same unrelated fonts</b><p>Sora, DM Serif Display, JetBrains Mono and Georgia appear in every theme, and each theme scales body text differently (×1, ×.88, ×.93), so no theme reads as one consistent design.</p><span class="where">chrome.ts · 4 duplicated theme blocks</span></div></div>
+        <div class="find"><span class="n">8</span><div><b>Diagrams ignore the theme</b><p>Every theme uses Mermaid’s <code>neutral</code> palette and default font, so diagrams look pasted in from another book.</p><span class="where">markdown.ts · mermaid.initialize theme:'neutral'</span></div></div>
+        <div class="find epub"><span class="n">9</span><div><b>EPUB loses diagrams and code colours</b><p>EPUB export sends raw <code>renderBody()</code> HTML. Syntax highlighting and Mermaid run only in the live preview, so the EPUB gets uncoloured code and each diagram arrives as its <b>source text</b>. See “Today’s EPUB” below.</p><span class="where">export.ts · exportEPUB → renderBody · markdown.ts highlightCode / renderMermaid</span></div></div>
+        <div class="find epub"><span class="n">10</span><div><b>EPUB styling is a separate, older copy</b><p>The server has its own CSS (Georgia and generic monospace), strips every <code>&lt;style&gt;</code> tag and embeds no fonts. An EPUB never looks like the theme you picked.</p><span class="where">api/export-epub.js · buildThemeCSS / sanitiseHTML</span></div></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:1rem;overflow-x:auto">
+      <span class="h3">Printed size audit on A4: today’s Classic vs. proposed Folio</span>
+      <p class="prose" style="margin:.2rem 0 .6rem;font-size:.9rem">The x-height is the printed height of a lowercase “x”, and it decides how big text feels. The ratios are measured live in this browser once the fonts load. “Today” assumes the app default of 11 pt.</p>
+      <table class="tbl" id="audit">
+        <thead><tr><th>Element</th><th>Today</th><th>Today x-height</th><th>Proposed (Folio, A4)</th><th>Proposed x-height</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ Gallery ═══ -->
+  <section class="block no-print" id="gallery">
+    <span class="eyebrow">The proposal</span>
+    <h2 class="h2">Six themes, in picker order</h2>
+    <p class="prose">Each theme uses one type family, or a deliberate pairing, with a matched monospace font. Sizes are tuned for A4. Syntax colours print and still read in greyscale, diagrams follow the theme, and every theme has a dark EPUB edition.</p>
+    <div class="grid3" id="cards" style="margin-top:1rem"></div>
+  </section>
+
+  <!-- ═══ Specimens (generated from one template) ═══ -->
+  <div id="specimens"></div>
+
+  <!-- ═══ Print & EPUB ═══ -->
+  <section class="block no-print" id="output">
+    <span class="eyebrow">Your answer #4 and #5</span>
+    <h2 class="h2">Code and diagrams in print and in EPUB</h2>
+    <div class="grid2">
+      <div class="panel">
+        <span class="h3">Print and PDF: already includes them, kept reliable</span>
+        <ul class="list">
+          <li><b>Syntax colours print today.</b> The print window copies the live preview with <code>print-color-adjust: exact</code>, so code colours and code backgrounds reach the paper. The new themes keep this.</li>
+          <li><b>Diagrams print as vector SVG</b>, so lines and labels stay sharp at any printer resolution.</li>
+          <li><b>Readable on a black-and-white printer too</b>: keywords are bold, comments are italic, and every syntax colour has at least 4.5:1 contrast. Diagram fills are light tints, so toner never floods a box.</li>
+          <li><b>Nothing gets cut off</b>: long code lines wrap in print instead of running past the margin.</li>
+          <li><b>Diagrams are ready before printing</b>: the print button waits until every diagram has rendered.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <span class="h3">EPUB: fixed so code and diagrams arrive</span>
+        <ol class="list">
+          <li><b>Render in the browser first.</b> Run syntax highlighting and Mermaid on the export HTML, the same way the preview does, before sending it to <code>/api/export-epub</code>.</li>
+          <li><b>Diagrams become images.</b> Each SVG is converted to a high-resolution PNG (3×) and embedded with its caption as alt text. PNG displays the same in every reading app, while SVG text and styles vary by reader and are stripped by the server today.</li>
+          <li><b>One stylesheet source.</b> The EPUB CSS is generated from the same theme tokens as print: fonts, sizes and syntax classes. The old hand-written copy in <code>api/export-epub.js</code> goes away.</li>
+          <li><b>Fonts embedded.</b> The theme’s font files go into the EPUB. All of them are open-licensed (SIL OFL), which allows embedding.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <span class="h3">Dark EPUB edition</span>
+        <ul class="list">
+          <li><b>EPUB only.</b> Print and HTML stay on white paper.</li>
+          <li><b>Per theme</b>: dark page, light text, a brighter accent, dark code blocks with their own syntax colours, and diagrams drawn with a dark Mermaid palette. Every pair is checked for at least 4.5:1 contrast.</li>
+          <li><b>Built in, not left to the reader app</b>: the colours are set in the EPUB itself. Diagrams carry their own dark background, so they still look right if a reading app applies its own night mode.</li>
+          <li>Each theme section above shows the dark edition on an e-reader next to the printed pages. The “Today” section shows what the current EPUB export produces.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <span class="h3">About “ligatures” (nothing to decide)</span>
+        <p class="prose" style="font-size:.92rem">Some coding fonts can merge two characters into one symbol, for example <code>!=</code> into <code>≠</code>. That looks neat, but readers may not know what to type. The proposal keeps it <b>off</b>, so printed and EPUB code shows exactly the characters written:</p>
+        <div class="lig">
+          <div><small>Proposed (as typed)</small><span style="font-variant-ligatures:none">!= =&gt; &lt;= === -&gt;</span></div>
+          <div><small>Ligatures on (not used)</small><span style="font-variant-ligatures:normal;font-feature-settings:'calt' 1">!= =&gt; &lt;= === -&gt;</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Shared upgrades ═══ -->
+  <section class="block no-print" id="system">
+    <span class="eyebrow">Applies to every theme</span>
+    <h2 class="h2">Shared upgrades for code, diagrams and the A4 page</h2>
+    <div class="grid2">
+      <div class="panel">
+        <span class="h3">Code listings</span>
+        <ul class="list">
+          <li><b>Code at 9–9.5 pt</b> in a 165 mm block, 74–83 characters a line. Inline code is matched to the body’s x-height with <code>font-size-adjust: ex-height</code>, so it no longer looks shrunken.</li>
+          <li><b>Listing captions</b>: <code>```java title="HashRing.java"</code> renders as “Listing 4.1 · HashRing.java”, numbered per chapter.</li>
+          <li><b>Code callouts</b>: <code>// &lt;1&gt;</code> in the code becomes a numbered marker, and a list after the block explains each one.</li>
+          <li><b>Optional line numbers</b> (<code>```java {lines}</code>), on by default in Codex only.</li>
+          <li><b>Short listings don’t split</b> across pages (<code>break-inside: avoid</code> for 25 lines or fewer). Longer ones break between lines and repeat the caption with “(continued)”.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <span class="h3">Diagrams</span>
+        <ul class="list">
+          <li><b>Themed Mermaid</b>: each theme ships a light and a dark <code>themeVariables</code> set (font, fills, strokes, edge labels). The specimens on this page use exactly these.</li>
+          <li><b>Full-width diagram box</b> (165 mm) instead of the fixed 430 px, with a height budget per diagram. Printed labels measure 8.3–9.5 pt on this page.</li>
+          <li><b>Shrink guard</b>: if scaling would push labels below 8 pt, the diagram is redrawn top-to-bottom or the author sees a warning.</li>
+          <li><b>Figure numbers</b>: <code>:::figure "caption"</code> renders as “Figure 4.1 …”, and the text can refer to it by number.</li>
+          <li><b>Sketchbook</b> uses Mermaid 11’s <code>look: handDrawn</code> for flowcharts.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <span class="h3">Tables</span>
+        <ul class="list">
+          <li><b>Booktabs style</b>: three rules and no solid header fill. Dark header bars waste toner and band on office printers.</li>
+          <li><b>Tabular figures</b>, so numbers line up in columns.</li>
+          <li><b>The header repeats</b> when a table breaks across pages (<code>thead{display:table-header-group}</code>).</li>
+          <li><b>9.2–10.4 pt</b> in the theme’s label or condensed font.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <span class="h3">The A4 page</span>
+        <ul class="list">
+          <li><b>Margins</b>: 30 mm left and right, 22 mm top, 24 mm bottom. That gives a 150 mm column, a comfortable reading width at 10–11 pt. Code, figures and tables run 7.5 mm into each margin.</li>
+          <li><b>Running heads and page numbers</b> use the theme’s label font at 8–8.5 pt, in the preview and in the printed header and footer (no more hard-coded Georgia).</li>
+          <li><b>Headings stay with their text</b> (<code>break-after: avoid</code>), and <code>orphans/widows: 3</code> stops single lines being stranded at a page break.</li>
+          <li><b>Better line breaks</b>: <code>text-wrap: pretty</code> for body text, <code>balance</code> for headings, and hyphenation that follows the document language.</li>
+          <li><b>Load only the active theme’s fonts</b>. Today all 8 families load on every page.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Compare ═══ -->
+  <section class="block no-print" id="compare">
+    <span class="eyebrow">At a glance</span>
+    <h2 class="h2">Which theme for which book</h2>
+    <div class="panel" style="overflow-x:auto">
+      <table class="tbl">
+        <thead><tr><th>#</th><th>Theme</th><th>Replaces (ID kept)</th><th>Best for</th><th>Body / code on A4</th><th>Code chars per line*</th><th>Code lines per page*</th></tr></thead>
+        <tbody id="cmp"></tbody>
+      </table>
+      <p class="prose" style="font-size:.78rem;margin-top:.6rem">* Measured live from each mono font’s character width. Characters per line inside the code block; lines per page for a page of nothing but code. For comparison, today’s Classic manages <span id="cmp-now">…</span>, at 8.7 pt with weaker legibility.</p>
+    </div>
+  </section>
+
+  <!-- ═══ Build ═══ -->
+  <section class="block no-print" id="build">
+    <span class="eyebrow">Implementation sketch (not applied)</span>
+    <h2 class="h2">How it would be built</h2>
+    <p class="prose">Today each theme is about 20 hand-written selectors, repeated four times, and EPUB keeps a second copy on the server. The proposal makes a theme a <b>set of tokens</b> on top of one shared book stylesheet, used by the preview, print and EPUB alike. This page already works that way: all seven specimens and all six dark readers share the same markup and rules.</p>
+    <div class="grid2" style="margin-top:.8rem">
+      <div class="panel">
+        <span class="h3">1 · Same IDs, new themes</span>
+        <table class="tbl" style="margin-top:.4rem">
+          <thead><tr><th>Stored ID</th><th>Picker label (order)</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><code>blueprint</code></td><td>1 · Blueprint</td><td>new</td></tr>
+            <tr><td><code>handwritten</code></td><td>2 · Sketchbook</td><td>restyled</td></tr>
+            <tr><td><code>classic</code></td><td>3 · Folio</td><td>restyled</td></tr>
+            <tr><td><code>modern</code></td><td>4 · Monograph</td><td>restyled</td></tr>
+            <tr><td><code>academic</code></td><td>5 · Codex</td><td>restyled</td></tr>
+            <tr><td><code>clarity</code></td><td>6 · Clarity</td><td>new</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <span class="h3">2 · A theme is a set of tokens, with a dark set for EPUB</span>
+<pre class="snippet"><span class="c">/* styles/themes/classic.css — "Folio" */</span>
+<span class="k">.theme-classic</span> {
+  --bk-font-body: <span class="s">'Source Serif 4'</span>, Georgia, serif;
+  --bk-font-ui:   <span class="s">'Source Sans 3'</span>, system-ui, sans-serif;
+  --bk-font-mono: <span class="s">'Source Code Pro'</span>, ui-monospace, monospace;
+  --bk-size: <span class="p">11pt</span>; --bk-leading: <span class="p">1.5</span>; --bk-code: <span class="p">9.4pt</span>;
+  --bk-ink: <span class="p">#1c1a17</span>; --bk-accent: <span class="p">#8c1c13</span>; --bk-code-bg: <span class="p">#f7f4ee</span>;
+  --syn-keyword: <span class="p">#8c1c13</span>; --syn-string: <span class="p">#2f6b3a</span>; --syn-comment: <span class="p">#6d665c</span>;
+}
+<span class="c">/* used only when building the EPUB */</span>
+<span class="k">.theme-classic.epub-dark</span> {
+  --bk-paper: <span class="p">#1a1714</span>; --bk-ink: <span class="p">#e8e1d6</span>; --bk-accent: <span class="p">#e8836c</span>;
+  --bk-code-bg: <span class="p">#221e1a</span>; --syn-keyword: <span class="p">#f2917f</span>; …
+}
+<span class="c">/* shared book.css — written once, maps onto highlight.js */</span>
+<span class="k">.book-page .hljs-keyword</span> { color: var(--syn-keyword); font-weight: <span class="p">600</span>; }
+<span class="k">.book-page .hljs-comment</span> { color: var(--syn-comment); font-style: italic; }</pre>
+      </div>
+      <div class="panel" style="grid-column:1/-1">
+        <span class="h3">3 · One registry drives the picker, fonts, diagrams and EPUB</span>
+<pre class="snippet"><span class="c">// core/themes.ts</span>
+<span class="k">export const</span> THEME_ORDER: BookTheme[] = [<span class="s">'blueprint'</span>, <span class="s">'handwritten'</span>, <span class="s">'classic'</span>, <span class="s">'modern'</span>, <span class="s">'academic'</span>, <span class="s">'clarity'</span>];
+
+<span class="k">export const</span> THEMES = {
+  classic: {
+    label: <span class="s">'Folio'</span>,
+    fonts: [<span class="s">'Source Serif 4'</span>, <span class="s">'Source Sans 3'</span>, <span class="s">'Source Code Pro'</span>],   <span class="c">// loaded on demand, embedded in EPUB</span>
+    mermaid:     { theme: <span class="s">'base'</span>, themeVariables: { fontFamily: <span class="s">'Source Sans 3'</span>, primaryColor: <span class="s">'#f7f4ee'</span>, lineColor: <span class="s">'#5b5348'</span>, … } },
+    mermaidDark: { theme: <span class="s">'base'</span>, themeVariables: { darkMode: <span class="k">true</span>, primaryColor: <span class="s">'#2b261f'</span>, lineColor: <span class="s">'#e8836c'</span>, … } },
+  },
+  handwritten: { label: <span class="s">'Sketchbook'</span>, mermaid: { look: <span class="s">'handDrawn'</span>, … }, … },
+  <span class="c">// blueprint, modern (Monograph), academic (Codex), clarity</span>
+} <span class="k">satisfies</span> Record&lt;BookTheme, ThemeDef&gt;;</pre>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:1rem">
+      <span class="h3">Suggested rollout</span>
+      <ol class="list">
+        <li><b>Shared print fixes</b>, keeping today’s look: code wrapping, minimum sizes, table rules, a full-width diagram box, page-break rules and print headers in the theme’s font. This alone helps the small-print problem.</li>
+        <li><b>Fix EPUB output</b>: highlight and render diagrams in the browser, embed diagrams as PNG and send the theme’s CSS, so code colours and diagrams appear in the EPUB.</li>
+        <li><b>Token refactor</b> of <code>chrome.ts</code> into <code>book.css</code> plus one token file per theme, and add <code>core/themes.ts</code> with themed Mermaid.</li>
+        <li><b>Restyle the four existing IDs</b> as Folio, Monograph, Codex and Sketchbook. Add Blueprint and Clarity, and switch to the new picker order.</li>
+        <li><b>Dark EPUB edition</b> from each theme’s dark tokens, with fonts embedded.</li>
+        <li><b>Authoring features</b>: listing captions, code callouts, figure numbers and line numbers.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═══ Questions ═══ -->
+  <section class="block no-print" id="ask">
+    <span class="eyebrow">Still open</span>
+    <h2 class="h2">Three small questions</h2>
+    <div class="grid3">
+      <div class="panel"><span class="h3">Default theme for new books</span><p class="prose">New documents start in Classic today. Should they start in <b>Blueprint</b>, since it’s first in the list? Existing documents keep their theme either way.</p></div>
+      <div class="panel"><span class="h3">EPUB: always dark, or a choice?</span><p class="prose">Should every EPUB export be dark, or should the export dialog offer <b>Dark / Light</b> with Dark preselected? A choice helps readers on e-ink devices, where light pages usually look better.</p></div>
+      <div class="panel"><span class="h3">Notes mode on A4</span><p class="prose">Notes are dense. Should Notes mode use <b>two columns</b> on A4, with code and diagrams spanning both, or stay at one column like Book mode?</p></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ═════════════════ Theme registry (picker order) — drives cards, specimens, readers, specs, Mermaid ═════════════════ */
+const MM = (font, size, c) => ({ theme:'base', themeVariables:{ fontFamily:font, fontSize:size, ...c } });
+const THEMES = [
+  { id:'before', cls:'t-before', name:'Today · Classic', kind:'Current', sev:'danger',
+    tagline:'Today’s Classic on A4, reproduced from chrome.ts at the default 11 pt and 2.4 cm margins. Next to it is what the current EPUB export produces.',
+    best:'Shown for comparison only.',
+    fonts:[['Body','Crimson Pro · 11 pt / 1.85'],['Headings','DM Serif Display'],['Labels','Sora (running head 6.4 pt)'],['Code','JetBrains Mono · 8.7 pt (.79em)']],
+    palette:[['Ink','#1a1a1a'],['Navy','#1a2744'],['Code bg','#f8f9fa'],['Inline','#b91c1c']],
+    notes:['There are no listing captions, code callouts or table captions today, so they are hidden here.','Mermaid uses the neutral theme in a fixed 430 px box.','The EPUB export uses Georgia, has no syntax colours and shows diagram source text.'],
+    mono:"'JetBrains Mono'", sample:{a:"'DM Serif Display'",b:"'Crimson Pro'"},
+    mermaid:{ theme:'neutral', themeVariables:{ fontSize:'14px' } } },
+
+  { id:'blueprint', cls:'t-blueprint', name:'Blueprint', kind:'New · listed first', sev:'info', storedId:'blueprint', replaces:'— (new)',
+    tagline:'An engineering handbook: the IBM Plex family, section numbers in the margin, and diagrams on drafting-grid paper.',
+    best:'System design, cloud architecture, networking, DevOps and SRE books.',
+    fonts:[['Body','IBM Plex Serif · 10.4 pt / 1.56'],['Headings','IBM Plex Sans · 600'],['Tables','IBM Plex Sans Condensed · 9.4 pt'],['Code','IBM Plex Mono · 9.2 pt']],
+    palette:[['Ink','#161b26'],['Navy','#0b2f6b'],['Blue','#0b5cd5'],['Grid','#c6d8f3'],['Code bg','#f3f7fd']],
+    notes:['Code listings get a dark filename bar, like an editor tab.','Diagrams sit on a dotted drafting grid with blue strokes.','Section numbers sit in the 30 mm margin, so headings line up with the text.'],
+    mono:"'IBM Plex Mono'", sample:{a:"'IBM Plex Sans'",b:"'IBM Plex Serif'"},
+    mermaid: MM('IBM Plex Sans','14px',{ primaryColor:'#e8f0fe', primaryBorderColor:'#0b3d91', primaryTextColor:'#0b2f6b', secondaryColor:'#dbe7fb', tertiaryColor:'#fff', lineColor:'#0b3d91', edgeLabelBackground:'#fbfcff', noteBkgColor:'#fff8e1', noteBorderColor:'#c9a227' }),
+    mermaidDark: MM('IBM Plex Sans','14px',{ darkMode:true, background:'#0d1420', primaryColor:'#132540', primaryBorderColor:'#6aa6ff', primaryTextColor:'#e6eefc', secondaryColor:'#16233a', tertiaryColor:'#0d1420', lineColor:'#6aa6ff', textColor:'#d7deea', edgeLabelBackground:'#0f1828' }) },
+
+  { id:'sketch', cls:'t-sketch', name:'Sketchbook', kind:'Replaces Handwritten', sev:'success', storedId:'handwritten', replaces:'Handwritten',
+    tagline:'Human, but readable: Shantell Sans body (informal, yet built for reading), Caveat headings, crisp code and hand-drawn diagrams.',
+    best:'Study notes, workshop handouts, teaching kids to code, and cheat sheets.',
+    fonts:[['Body','Shantell Sans · 10.4 pt · informal style'],['Headings','Caveat · 700'],['Labels','Shantell Sans / Caveat'],['Code','JetBrains Mono · 9 pt (stays crisp)']],
+    palette:[['Ink','#2b2a33'],['Marker','#d6336c'],['Highlighter','#ffe066'],['Sticky','#fff3a8'],['Paper','#fffdf7']],
+    notes:['Kalam body text is tiring over long passages. Shantell keeps the warmth and is easy to read.','Flowcharts use Mermaid’s hand-drawn look.','Highlighter headings, sticky-note tips, and inline code that looks highlighted.'],
+    mono:"'JetBrains Mono'", sample:{a:"'Caveat'",b:"'Shantell Sans'"},
+    mermaid:{ ...MM('Shantell Sans','14px',{ primaryColor:'#fff9db', primaryBorderColor:'#2b2a33', primaryTextColor:'#2b2a33', secondaryColor:'#ffe3ec', tertiaryColor:'#fffdf7', lineColor:'#2b2a33', edgeLabelBackground:'#fffdf7' }), look:'handDrawn', handDrawnSeed:7 },
+    mermaidDark:{ ...MM('Shantell Sans','14px',{ darkMode:true, background:'#1f1e26', primaryColor:'#2d2b36', primaryBorderColor:'#ecebf2', primaryTextColor:'#f4f3f8', secondaryColor:'#3a2a33', tertiaryColor:'#1f1e26', lineColor:'#ecebf2', textColor:'#ecebf2', edgeLabelBackground:'#1f1e26' }), look:'handDrawn', handDrawnSeed:7 } },
+
+  { id:'folio', cls:'t-folio', name:'Folio', kind:'Replaces Classic', sev:'success', storedId:'classic', replaces:'Classic',
+    tagline:'A classic programming book: a sturdy serif with optical sizes, plus a matching sans and mono from the same Source family.',
+    best:'Language books and long-form programming guides, like the Core Java sample.',
+    fonts:[['Body','Source Serif 4 · 11 pt / 1.5 · optical sizes'],['Headings','Source Serif 4 Display · 600'],['Labels & tables','Source Sans 3 · 9–10 pt, small caps'],['Code','Source Code Pro · 9.4 pt']],
+    palette:[['Ink','#1c1a17'],['Navy','#14213d'],['Oxblood','#8c1c13'],['Rule','#d9cfbd'],['Code bg','#f7f4ee']],
+    notes:['Taller lowercase letters and firmer strokes: 11 pt Folio reads clearly larger than 11 pt Crimson.','A big light chapter numeral and small-caps labels give a printed-book feel without ornament.','Booktabs tables with small-caps headers.'],
+    mono:"'Source Code Pro'", sample:{a:"'Source Serif 4'",b:"'Source Serif 4'"},
+    mermaid: MM('Source Sans 3','14px',{ primaryColor:'#f7f4ee', primaryBorderColor:'#14213d', primaryTextColor:'#1c1a17', secondaryColor:'#efe6d6', tertiaryColor:'#fff', lineColor:'#5b5348', edgeLabelBackground:'#ffffff' }),
+    mermaidDark: MM('Source Sans 3','14px',{ darkMode:true, background:'#1a1714', primaryColor:'#2b261f', primaryBorderColor:'#ecdcbc', primaryTextColor:'#f3ece0', secondaryColor:'#2b261f', tertiaryColor:'#1a1714', lineColor:'#e8836c', textColor:'#e8e1d6', edgeLabelBackground:'#1a1714' }) },
+
+  { id:'monograph', cls:'t-monograph', name:'Monograph', kind:'Replaces Modern Clean', sev:'success', storedId:'modern', replaces:'Modern Clean',
+    tagline:'Swiss modernist: Inter with a heavy Inter Tight display, one signal-orange accent, and black rules instead of tints.',
+    best:'API guides, engineering handbooks, runbooks and internal docs: anything readers scan more than they read.',
+    fonts:[['Body','Inter · 10.2 pt / 1.55 · ragged right'],['Headings','Inter Tight · 800–900'],['Labels','Inter · caps, tracked'],['Code','JetBrains Mono · 9 pt']],
+    palette:[['Ink','#141414'],['Orange','#e2540b'],['Orange text','#c4410a'],['Grey','#6b6b6b'],['Code bg','#f4f4f5']],
+    notes:['Replaces Sora, whose wide letters wasted line length and printed thin.','A 68 pt chapter number and a 6 pt rule make chapter openers easy to spot in a stack of pages.','Ragged-right text, which sans-serif body text needs.'],
+    mono:"'JetBrains Mono'", sample:{a:"'Inter Tight'",b:"'Inter'"},
+    mermaid: MM('Inter','14px',{ primaryColor:'#ffffff', primaryBorderColor:'#141414', primaryTextColor:'#141414', secondaryColor:'#fff4ec', tertiaryColor:'#fff', lineColor:'#e2540b', edgeLabelBackground:'#ffffff' }),
+    mermaidDark: MM('Inter','14px',{ darkMode:true, background:'#0f0f10', primaryColor:'#18181b', primaryBorderColor:'#ececec', primaryTextColor:'#f4f4f5', secondaryColor:'#24170f', tertiaryColor:'#0f0f10', lineColor:'#ff8040', textColor:'#ececec', edgeLabelBackground:'#0f0f10' }) },
+
+  { id:'codex', cls:'t-codex', name:'Codex', kind:'Replaces Dark Academic', sev:'success', storedId:'academic', replaces:'Dark Academic',
+    tagline:'Scholarly: Newsreader with optical sizes, small-cap headings, numbered code lines, and notes styled like theorem boxes.',
+    best:'Algorithms, data structures, CS theory, compilers and maths-heavy ML.',
+    fonts:[['Body','Newsreader · 11.2 pt / 1.5 · optical sizes'],['Headings','Newsreader Display italic & small caps'],['Labels','Fira Sans · markers only'],['Code','Fira Code · 9.2 pt · line numbers']],
+    palette:[['Ink','#2a211b'],['Burgundy','#5a1a1f'],['Gold','#a67c2e'],['Rule','#e6dccb'],['Paper','#fffdf8']],
+    notes:['Listings are framed by thin top and bottom rules, as in a paper or textbook.','Notes become numbered “Note 4.1” boxes for definitions and lemmas.','Replaces Libre Baskerville, which is wide and heavy at small sizes.'],
+    mono:"'Fira Code'", sample:{a:"'Newsreader'",b:"'Newsreader'"},
+    mermaid: MM('Newsreader','15px',{ primaryColor:'#f8f3ea', primaryBorderColor:'#5a1a1f', primaryTextColor:'#2a211b', secondaryColor:'#f1e7d6', tertiaryColor:'#fffdf8', lineColor:'#7a6e60', edgeLabelBackground:'#fffdf8' }),
+    mermaidDark: MM('Newsreader','15px',{ darkMode:true, background:'#17130f', primaryColor:'#241e18', primaryBorderColor:'#efbcc0', primaryTextColor:'#f3ebde', secondaryColor:'#2a221b', tertiaryColor:'#17130f', lineColor:'#a69a8c', textColor:'#e6dccb', edgeLabelBackground:'#17130f' }) },
+
+  { id:'clarity', cls:'t-clarity', name:'Clarity', kind:'New', sev:'info', storedId:'clarity', replaces:'— (new)',
+    tagline:'Hyperlegible: the Atkinson Hyperlegible Next and Mono pair, designed so that I, l, 1 and O, 0 are never confused.',
+    best:'Beginner programming books, school and college material, Question papers and Notes, and readers with low vision.',
+    fonts:[['Body','Atkinson Hyperlegible Next · 11 pt / 1.55'],['Headings','Atkinson Hyperlegible Next · 800'],['Labels','same family'],['Code','Atkinson Hyperlegible Mono · 9.5 pt']],
+    palette:[['Ink','#0d1b1e'],['Teal','#0b4f4a'],['Accent','#0f766e'],['Tip','#fff8e6'],['Code bg','#f1f7f6']],
+    notes:['Optional “In this chapter you will” goal boxes for learning material.','Bolder keywords and function names, so syntax doesn’t depend on colour alone.','Suits the Question paper and Notes modes too.'],
+    mono:"'Atkinson Hyperlegible Mono'", sample:{a:"'Atkinson Hyperlegible Next'",b:"'Atkinson Hyperlegible Next'"},
+    mermaid: MM('Atkinson Hyperlegible Next','14px',{ primaryColor:'#e8f3f1', primaryBorderColor:'#0b4f4a', primaryTextColor:'#0d1b1e', secondaryColor:'#fff8e6', tertiaryColor:'#fff', lineColor:'#0f766e', edgeLabelBackground:'#ffffff' }),
+    mermaidDark: MM('Atkinson Hyperlegible Next','14px',{ darkMode:true, background:'#0e1a1b', primaryColor:'#173032', primaryBorderColor:'#86e3d6', primaryTextColor:'#f4fbfa', secondaryColor:'#2a2414', tertiaryColor:'#0e1a1b', lineColor:'#4fd1c1', textColor:'#e3efed', edgeLabelBackground:'#0e1a1b' }) },
+];
+
+/* ═════════════════ One chapter, set in every theme ═════════════════ */
+const lines = (arr) => arr.map(l => `<span class="ln">${l || ' '}</span>`).join('');
+const CODE1 = lines([
+  '<span class="k">public final class</span> <span class="t">HashRing</span>&lt;<span class="t">N</span>&gt; {',
+  '  <span class="k">private final</span> <span class="t">TreeMap</span>&lt;<span class="t">Long</span>, <span class="t">N</span>&gt; ring = <span class="k">new</span> <span class="t">TreeMap</span>&lt;&gt;();<i class="co">1</i>',
+  '  <span class="k">private static final int</span> VNODES = <span class="n">160</span>;',
+  '',
+  '  <span class="k">public</span> <span class="t">N</span> <span class="f">nodeFor</span>(<span class="t">String</span> key) {',
+  '    <span class="k">long</span> h = <span class="t">Murmur3</span>.<span class="f">hash64</span>(key);',
+  '    <span class="k">var</span> e = ring.<span class="f">ceilingEntry</span>(h);<i class="co">2</i>',
+  '    <span class="k">if</span> (e == <span class="k">null</span>) e = ring.<span class="f">firstEntry</span>();   <span class="c">// wrap around the ring</span>',
+  '    <span class="k">return</span> e.<span class="f">getValue</span>();',
+  '  }',
+  '}',
+]);
+const CODE2 = lines([
+  '<span class="k">export async function</span> <span class="f">rebalance</span>(ring: <span class="t">HashRing</span>, node: <span class="t">CacheNode</span>) {',
+  '  <span class="k">const</span> arc = ring.<span class="f">arcBefore</span>(node.position);<i class="co">1</i>',
+  '  <span class="k">for await</span> (<span class="k">const</span> batch <span class="k">of</span> arc.owner.<span class="f">scan</span>(arc, { size: <span class="n">500</span> })) {',
+  '    <span class="k">await</span> node.<span class="f">putAll</span>(batch);   <span class="c">// reads keep working meanwhile</span>',
+  '  }',
+  '  log.<span class="f">info</span>(<span class="s">`moved ${arc.size} keys to ${node.id}`</span>);',
+  '  ring.<span class="f">add</span>(node);<i class="co">2</i>',
+  '}',
+]);
+const FLOW = `flowchart LR
+  C([Client]) --> R{{Router}}
+  R -- "k1" --> A[(Node A)]
+  R -- "k2" --> B[(Node B)]
+  R -- "k3" --> D[(Node C)]`;
+const SEQ = `sequenceDiagram
+  participant R as Router
+  participant D as Node D (new)
+  participant A as Node A
+  R->>D: join(position)
+  D->>A: scan(arc, 500)
+  A-->>D: 1,204 keys
+  D-->>R: ready, publish ring v8`;
+
+const opener = `
+  <header class="opener">
+    <span class="ch-label" data-n="4" data-roman="IV">Chapter</span>
+    <span class="ch-num">4</span>
+    <h2>Consistent Hashing</h2>
+    <p class="ch-sub">Spreading keys across a cluster that never stops changing</p>
+  </header>`;
+const P1 = `<p>A cache cluster is only useful if every client agrees on where a key lives. The obvious rule, <code>hash(key) % n</code>, works until the day you add a node. Then almost every key moves, and the cache goes cold at the worst possible moment.</p>`;
+const P2 = `<p><strong>Consistent hashing</strong> places nodes and keys on the same circular range of hash values. A key belongs to the first node found <em>clockwise</em> from its position, so a new node only takes over the keys between itself and its neighbour, roughly <code>1/n</code> of the total.</p>`;
+const LIST1 = (code) => `
+  <div class="listing">
+    <div class="cap"><b>Listing 4.1</b><span class="file">HashRing.java</span></div>
+    <pre>${code}</pre>
+    <ol class="ann">
+      <li><i class="co">1</i><span>A <code>TreeMap</code> keeps ring positions sorted, so finding the owner is a single ceiling lookup.</span></li>
+      <li><i class="co">2</i><span>No entry above <code>h</code> means the key hashed past the last node, so it wraps to the first one.</span></li>
+    </ol>
+  </div>`;
+const P3 = `<p>Virtual nodes even out the load: each server is hashed onto the ring many times. With 160 virtual nodes per server, the busiest node stays within a few percent of the mean (Figure 4.1).</p>`;
+const FIG1 = (id, dark) => `
+  <figure class="fig">
+    <div class="mm" data-theme="${id}" data-src="flow" ${dark ? 'data-dark="1"' : ''}></div>
+    <figcaption><b>Figure 4.1</b>The router hashes each key and walks clockwise to the node that owns it. With 160 virtual nodes per server, load stays within a few percent of the mean.</figcaption>
+  </figure>`;
+
+function sheet1(t){
+  return `
+  <article class="pg">
+    ${opener}
+    <div class="goals"><b>In this chapter you will</b><ul><li>see why <code>hash % n</code> fails when the cluster grows</li><li>build a hash ring with virtual nodes, and rebalance it safely</li></ul></div>
+    ${P1}${P2}
+    <h3><span class="sn">4.2</span>Building the ring</h3>
+    ${LIST1(CODE1)}
+    ${FIG1(t.id)}
+    <span class="folio">87</span><span class="spec-tag">${t.name}</span>
+  </article>`;
+}
+function sheet2(t){
+  return `
+  <article class="pg">
+    <div class="rh"><span>4 · Consistent Hashing</span><span>Distributed Caching</span></div>
+    <h3 style="margin-top:0"><span class="sn">4.3</span>Adding a node</h3>
+    <p>When Node D joins, it claims the arc between its own position and its predecessor’s. Only the keys on that arc move. They are streamed in batches while the old owner keeps serving reads, and the router publishes the new ring only once the copy is complete (Figure 4.2).</p>
+    <figure class="fig">
+      <div class="mm" data-theme="${t.id}" data-src="seq"></div>
+      <figcaption><b>Figure 4.2</b>A node joins without downtime: copy the arc first, then switch the ring.</figcaption>
+    </figure>
+    <div class="listing">
+      <div class="cap"><b>Listing 4.2</b><span class="file">rebalance.ts</span></div>
+      <pre>${CODE2}</pre>
+      <ol class="ann">
+        <li><i class="co">1</i><span><code>arcBefore</code> returns the keys between the new node and its predecessor, and nothing else.</span></li>
+        <li><i class="co">2</i><span>Clients see the new ring only after every key has arrived.</span></li>
+      </ol>
+    </div>
+    <h3><span class="sn">4.4</span>What it costs</h3>
+    <div class="tblwrap">
+      <div class="tcap"><b>Table 4.1</b>Keys remapped when one node joins a cluster of <em>n</em></div>
+      <table>
+        <thead><tr><th>Strategy</th><th>Keys moved</th><th>Lookup</th><th>Memory per node</th></tr></thead>
+        <tbody>
+          <tr><td>Modulo <code>h % n</code></td><td>≈ 100%</td><td>O(1)</td><td>none</td></tr>
+          <tr><td>Hash ring</td><td>≈ 1/n</td><td>O(log n)</td><td>1 entry</td></tr>
+          <tr><td>Ring + 160 virtual nodes</td><td>≈ 1/n, evenly spread</td><td>O(log 160n)</td><td>160 entries</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tip"><span class="tl">Tip</span><p>Use a fast non-cryptographic hash such as Murmur3 or xxHash. <code>String.hashCode()</code> clusters similar keys onto the same arc of the ring.</p></div>
+    <span class="folio">88</span><span class="spec-tag">${t.name}</span>
+  </article>`;
+}
+
+/* EPUB reader: dark edition per theme; for "before", today's EPUB export */
+function reader(t){
+  const now = t.id === 'before';
+  const strip = (s) => s.replace(/<i class="co">\d<\/i>/g, '').replace(/<span class="[ktsnfc]">([\s\S]*?)<\/span>/g, '$1');
+  const code = now ? strip(CODE1) : CODE1;
+  const fig = now
+    ? `<div class="mmsrc">${FLOW.replace(/\n\s*/g, ' ')}</div>`
+    : FIG1(t.id, true);
+  const body = now
+    ? `${opener}${P1}${P3}${fig}<h3>4.2 Building the ring</h3><pre>${code}</pre>`
+    : `${opener}${P1}${P3}${fig}<h3><span class="sn">4.2</span>Building the ring</h3>
+       <div class="listing"><div class="cap"><b>Listing 4.1</b><span class="file">HashRing.java</span></div><pre>${code}</pre></div>`;
+  return `
+  <div class="reader-wrap">
+    <div class="reader ${now ? 't-before epubnow' : t.cls + ' dark'}">
+      <div class="screen">
+        <div class="status"><span>Chapter 4</span><span>12%</span></div>
+        <article class="pg ereader">${body}</article>
+      </div>
+    </div>
+    <span class="reader-cap">${now ? 'Today’s EPUB export' : 'EPUB · dark edition'}</span>
+  </div>`;
+}
+
+function specs(t){
+  const fonts = t.fonts.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const pal = t.palette.map(([k,c]) => `<span><i style="--c:${c}"></i>${k} ${c}</span>`).join('');
+  const notes = t.notes.map(n => `<li>${n}</li>`).join('');
+  return `
+  <div class="specs">
+    <div class="panel spec"><dl style="margin:0">${fonts}</dl></div>
+    <div class="panel spec"><dl style="margin:0"><dt>Print palette</dt><dd><div class="sw">${pal}</div></dd>
+      <dt>Code glyph test</dt><dd><div class="glyphs" style="font-family:${t.mono},monospace">Il1| O0o {}[] =&gt; != === &amp;&amp;</div></dd></dl></div>
+    <div class="panel spec" style="grid-column:1/-1"><dl style="margin:0"><dt>Best for</dt><dd>${t.best}</dd><dt>What’s different</dt><dd><ul class="list" style="margin:0">${notes}</ul></dd></dl></div>
+  </div>`;
+}
+
+const ordered = THEMES.filter(t => t.id !== 'before');
+document.getElementById('cards').innerHTML = ordered.map((t, i) => `
+  <a class="tcard" href="#${t.id}">
+    <span class="ord">${i + 1}</span>
+    <div class="sample">
+      <span class="a" style="font-family:${t.sample.a};font-weight:${t.id==='monograph'?800:t.id==='sketch'?700:600}">Consistent Hashing</span>
+      <span class="b" style="font-family:${t.sample.b}">A key belongs to the first node found clockwise.</span>
+      <span class="m" style="font-family:${t.mono}">ring.ceilingEntry(h) != null</span>
+    </div>
+    <span class="nm">${t.name}</span>
+    <span class="tg">${t.tagline}</span>
+    <div class="meta"><uwc-tag value="${t.kind}" severity="${t.sev}" rounded></uwc-tag></div>
+  </a>`).join('');
+
+document.getElementById('specimens').innerHTML = THEMES.map((t, i) => `
+  <section class="block" id="${t.id}">
+    <div class="theme-head">
+      <div>
+        <span class="eyebrow">${t.id === 'before' ? 'Baseline' : 'Theme ' + i}</span>
+        <h2 class="h2" style="margin-bottom:.2rem">${t.name}</h2>
+        <p class="prose" style="margin:0">${t.tagline}</p>
+      </div>
+      <uwc-tag value="${t.kind}" severity="${t.sev}" rounded></uwc-tag>
+    </div>
+    <div class="stage2"><span class="scale-note">2 × A4 · <span class="zl">fit to screen</span></span><div class="sheets ${t.cls}">${sheet1(t)}${sheet2(t)}</div></div>
+    <div class="below">${reader(t)}${specs(t)}</div>
+  </section>`).join('');
+
+/* ═════════════════ Size audit (x-heights measured live) ═════════════════ */
+const AUDIT = [
+  ['Body text',       ['Crimson Pro', 11, 400],        ['Source Serif 4', 11, 400]],
+  ['Code block',      ['JetBrains Mono', 8.69, 400],   ['Source Code Pro', 9.4, 400]],
+  ['Inline code',     ['JetBrains Mono', 9.13, 400],   ['Source Code Pro', 9.9, 400, 'matched to body by font-size-adjust']],
+  ['Table header',    ['Crimson Pro', 8.42, 600],      ['Source Sans 3', 10, 600, 'small caps']],
+  ['Running head',    ['Sora', 6.38, 600],             ['Source Sans 3', 8, 400]],
+  ['Diagram labels',  ['Trebuchet MS', 6.5, 400, 'sequence diagram, measured'], ['Source Sans 3', 8.3, 400, 'same diagram, measured']],
+  ['Modern · body',   ['Sora', 9.68, 400],             ['Inter', 10.2, 400, 'Monograph']],
+  ['Academic · body', ['Libre Baskerville', 10.23, 400],['Newsreader', 11.2, 400, 'Codex']],
+];
+const ctx = document.createElement('canvas').getContext('2d');
+function xh(family, weight){ ctx.font = `${weight} 200px "${family}"`; return ctx.measureText('x').actualBoundingBoxAscent / 200; }
+function adv(family){ ctx.font = `400 200px "${family}"`; return ctx.measureText('0').width / 200; }
+async function audit(){
+  const fams = [...new Set(AUDIT.flatMap(r => [r[1], r[2]]).map(f => f[2] + ' 20px "' + f[0] + '"'))];
+  await Promise.all(fams.map(f => document.fonts.load(f).catch(() => null)));
+  const mm = (f) => +(f[1] * xh(f[0], f[2]) * 0.3528).toFixed(2);
+  const cell = (f) => `${f[0]} ${f[1].toFixed(1)} pt${f[3] ? ` <small style="color:var(--uwc-text-muted)">(${f[3]})</small>` : ''}`;
+  document.querySelector('#audit tbody').innerHTML = AUDIT.map(([k, a, b]) => {
+    const ma = mm(a), mb = mm(b);
+    return `<tr><td>${k}</td><td>${cell(a)}</td><td class="${ma < 1.45 ? 'bad' : ''}">${ma.toFixed(2)} mm <small>(${xh(a[0],a[2]).toFixed(3)} em)</small></td><td>${cell(b)}</td><td class="${mb > ma ? 'good' : ''}">${mb.toFixed(2)} mm <small>(${xh(b[0],b[2]).toFixed(3)} em)</small></td></tr>`;
+  }).join('');
+}
+
+/* ═════════════════ Compare table (code columns measured live) ═════════════════ */
+const MONO = { blueprint:['IBM Plex Mono',9.2], sketch:['JetBrains Mono',9], folio:['Source Code Pro',9.4], monograph:['JetBrains Mono',9], codex:['Fira Code',9.2,2.8], clarity:['Atkinson Hyperlegible Mono',9.5] };
+const BODY = { blueprint:'IBM Plex Serif 10.4 pt / Plex Mono 9.2 pt', sketch:'Shantell Sans 10.4 pt / JetBrains Mono 9 pt', folio:'Source Serif 4 11 pt / Source Code Pro 9.4 pt', monograph:'Inter 10.2 pt / JetBrains Mono 9 pt', codex:'Newsreader 11.2 pt / Fira Code 9.2 pt', clarity:'Atkinson Next 11 pt / Atkinson Mono 9.5 pt' };
+const PT = 72 / 25.4;
+async function compare(){
+  await Promise.all(Object.values(MONO).map(([f]) => document.fonts.load(`400 20px "${f}"`).catch(() => null)));
+  const textH = (297 - 22 - 24) * PT;
+  document.getElementById('cmp').innerHTML = ordered.map((t, i) => {
+    const [f, sz, gutter = 1] = MONO[t.id];
+    const inner = 165 * PT - sz * (1 + gutter);           // block width minus left/right padding (and Codex gutter)
+    const cols = Math.floor(inner / (adv(f) * sz));
+    const rows = Math.floor(textH / (sz * 1.48));
+    return `<tr><td>${i + 1}</td><td>${t.name}</td><td>${t.replaces} <code>${t.storedId}</code></td><td>${t.best}</td><td>${BODY[t.id]}</td><td>≈ ${cols}</td><td>≈ ${rows}</td></tr>`;
+  }).join('');
+  await document.fonts.load('400 20px "JetBrains Mono"').catch(() => null);
+  const nowCols = Math.floor((162 * PT - 21 - 2.25) / (adv('JetBrains Mono') * 8.69));
+  const nowRows = Math.floor((297 - 48) * PT / (8.69 * 1.65));
+  document.getElementById('cmp-now').textContent = `≈ ${nowCols} characters and ≈ ${nowRows} lines`;
+}
+
+/* ═════════════════ Themed Mermaid, overflow check, zoom ═════════════════ */
+async function diagrams(){
+  await document.fonts.ready;
+  if (!window.mermaid) return;
+  // One initialize() per diagram, exactly as the app would do for the active theme / EPUB edition.
+  const base = { startOnLoad:false, securityLevel:'strict', look:'classic',
+    flowchart:{ htmlLabels:false, useMaxWidth:true, padding:10, nodeSpacing:18, rankSpacing:40 },
+    sequence:{ useMaxWidth:true, mirrorActors:false, boxMargin:4, messageMargin:22, actorMargin:56, width:130, height:34, noteMargin:6 } };
+  let i = 0;
+  for (const el of document.querySelectorAll('.mm')) {
+    const t = THEMES.find(x => x.id === el.dataset.theme);
+    const cfg = el.dataset.dark ? t.mermaidDark : t.mermaid;
+    mermaid.initialize({ ...base, ...cfg });
+    const src = el.dataset.src === 'seq' ? SEQ : FLOW;
+    try { const { svg } = await mermaid.render('mm' + (i++), src); el.innerHTML = svg; }
+    catch (e) { el.textContent = 'Diagram failed to render'; console.warn(e); }
+  }
+  checkOverflow();
+  labelSizes();
+  applyZoom();
+}
+/* Printed label size = Mermaid font size × the scale the SVG is drawn at (measured before page zoom). */
+function labelSizes(){
+  document.querySelectorAll('.sheets .mm svg').forEach(svg => {
+    const vb = svg.viewBox.baseVal, h = svg.getBoundingClientRect().height;
+    const t = THEMES.find(x => x.id === svg.parentElement.dataset.theme);
+    const px = parseFloat((t.mermaid.themeVariables || {}).fontSize || '14');
+    svg.parentElement.dataset.labelPt = (px * (h / vb.height) * 0.75).toFixed(1);
+  });
+}
+function checkOverflow(){
+  const a4 = 297 * 96 / 25.4;
+  document.querySelectorAll('.sheets .pg').forEach(p => {
+    p.querySelector('.over')?.remove();
+    const extra = p.scrollHeight - a4;
+    if (extra > 2) p.insertAdjacentHTML('beforeend', `<span class="over">Overflows the A4 page by ${(extra * 25.4 / 96).toFixed(0)} mm</span>`);
+  });
+}
+let zoomMode = 'fit';
+function applyZoom(){
+  document.querySelectorAll('.stage2').forEach(st => {
+    const sh = st.querySelector('.sheets');
+    sh.style.zoom = 1;
+    const z = zoomMode === 'fit' ? Math.min(1, (st.clientWidth - 40) / sh.scrollWidth) : 1;
+    sh.style.zoom = z;
+    st.querySelector('.zl').textContent = z < 1 ? `fit to screen (${Math.round(z * 100)}%)` : 'actual size';
+  });
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  zoomMode = b.dataset.zoom;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  applyZoom();
+}));
+window.addEventListener('resize', () => { clearTimeout(window.__z); window.__z = setTimeout(applyZoom, 120); });
+window.addEventListener('beforeprint', () => document.querySelectorAll('.sheets').forEach(s => s.style.zoom = 1));
+window.addEventListener('afterprint', applyZoom);
+window.addEventListener('load', () => { audit(); compare(); diagrams(); });
+</script>
+</body>
+</html>

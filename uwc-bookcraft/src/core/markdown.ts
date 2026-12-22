@@ -6,7 +6,8 @@
 //  builds loaded via CDN (see index.html).
 // ═══════════════════════════════════════════════════════════════
 import type { BookTheme, DocMode, PaperSize } from './types.js';
-import { PAPERS } from './types.js';
+import { PAPERS, effectiveMargin } from './types.js';
+import { mermaidConfig, ensureThemeFonts } from '../styles/themes.js';
 
 /** Header-image / watermark decoration applied to every (non-cover) page. */
 export interface PageDecor {
@@ -36,9 +37,19 @@ export function configureMarked(): void {
   const bookRenderer = new marked.Renderer();
   bookRenderer.image = (href: string, title: string | null, text: string): string => {
     if (title) {
-      return `<figure class="book-figure"><img src="${href}" alt="${text}" loading="lazy"><figcaption>${title}</figcaption></figure>`;
+      return `<figure class="book-figure"><img src="${href}" alt="${text}" loading="lazy"><figcaption>${captionLabel(title)}</figcaption></figure>`;
     }
     return `<img src="${href}" alt="${text}" loading="lazy">`;
+  };
+  // ```java HashRing.java  → a listing with a file-name caption bar. Plain fences keep the default renderer.
+  bookRenderer.code = (code: string, infostring: string | undefined, escaped: boolean): string | false => {
+    const m = (infostring ?? '').trim().match(/^(\S+)\s+(.+)$/);
+    if (!m) return false;
+    const lang = m[1]!.replace(/[^\w+#.-]/g, '');
+    const file = m[2]!.replace(/^title=/, '').replace(/^["']|["']$/g, '').trim();
+    const body = (escaped ? code : esc(code)).replace(/\n$/, '');
+    return `<div class="listing"><div class="listing-cap"><span class="file">${esc(file)}</span></div>` +
+      `<pre><code class="language-${lang}">${body}\n</code></pre></div>\n`;
   };
   marked.use({ renderer: bookRenderer });
   configured = true;
@@ -84,7 +95,7 @@ function processCommonTags(md: string): string {
     `<div class="two-col">${marked.parse(c.trim())}</div>`);
   // Figure + caption
   md = md.replace(/:::figure\{(.*?)\}\n([\s\S]*?):::/g, (_m, cap: string, content: string) =>
-    `<figure class="book-figure">${content.trim()}<figcaption>${cap}</figcaption></figure>`);
+    `<figure class="book-figure">${content.trim()}<figcaption>${captionLabel(cap)}</figcaption></figure>`);
   // Inline highlight, keyboard key, fill-in blank
   md = md.replace(/==(.*?)==/g, '<mark>$1</mark>');
   md = md.replace(/\[\[kbd:(.*?)\]\]/g, '<kbd>$1</kbd>');
@@ -96,12 +107,32 @@ function processCommonTags(md: string): string {
 // ── Book-structural tags ───────────────────────────────────────
 function processBookTags(md: string): string {
   md = md.replace(/:::cover\n([\s\S]*?):::/g, (_m, content: string) => buildCover(content));
-  md = md.replace(/:::chapter\{(\d+)\}\n?([\s\S]*?):::/g, (_m, n: string, title: string) =>
-    `<div class="chapter-break"><div class="chapter-number">Chapter ${n}</div>${title.trim() ? `<div class="chapter-title">${title.trim()}</div>` : ''}</div>`);
+  md = md.replace(/:::chapter\{(\d+)\}\n?([\s\S]*?):::/g, (_m, n: string, title: string) => buildChapter(+n, title.trim()));
   md = md.replace(/:::toc:::/g,
     '<div class="toc-placeholder"><div class="book-toc"><div class="toc-title">Table of Contents</div><div class="toc-body"></div></div></div>');
   md = md.replace(/:::pagebreak:::/g, '<div class="page-break-visual"></div>');
   return md;
+}
+
+/** Chapter opener: every theme styles the same spans (label, number, roman numeral, title). */
+function buildChapter(n: number, title: string): string {
+  const pad = n < 10 ? '<span class="cn-pad">0</span>' : '';
+  return `<div class="chapter-break"><div class="cn-line"><span class="cn-label">Chapter</span> ` +
+    `<span class="cn-num">${pad}${n}</span><span class="cn-roman">${toRoman(n)}</span></div>` +
+    (title ? `<div class="chapter-title">${title}</div>` : '') + `</div>`;
+}
+
+function toRoman(n: number): string {
+  if (!(n > 0 && n < 4000)) return String(n);
+  const map: [number, string][] = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [v, r] of map) while (n >= v) { out += r; n -= v; }
+  return out;
+}
+
+/** "Figure 2.1: The ring" → the "Figure 2.1" part becomes a label the theme can colour. */
+function captionLabel(cap: string): string {
+  return cap.replace(/^((?:Figure|Fig\.|Table|Listing|Diagram)\s+[\w.-]+?)[:.]?\s+/i, '<b>$1</b>');
 }
 
 function buildCover(content: string): string {
@@ -330,7 +361,9 @@ export function renderBody(raw: string, mode: DocMode): string {
   if (mode === 'book')          processed = processCommonTags(processBookTags(md));
   else if (mode === 'notes')    processed = processCommonTags(processNotesTags(md));
   else                          processed = processCommonTags(processQuestionTags(md));
-  return injectMermaid(marked.parse(processed), blocks);
+  const html = injectMermaid(marked.parse(processed), blocks);
+  // "### 1.2 Title" → a section-number span themes can colour or hang in the margin.
+  return html.replace(/<(h[2-4])([^>]*)>(\d+(?:\.\d+)+)\.?\s+/g, '<$1$2><span class="sn">$3</span>');
 }
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -339,7 +372,8 @@ const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'
 export function pageVars(margin: string, fontSize: string, paper: PaperSize): string {
   const pp = PAPERS[paper];
   const [rw, rh] = pp.ratio.split('/').map((n) => parseFloat(n));
-  return `--bm:${margin};--bf:${fontSize};--pw:${pp.width};--par:${pp.ratio};--ph:${((rh ?? 1) / (rw ?? 1)).toFixed(4)}`;
+  const bm = effectiveMargin(margin, paper);
+  return `--bm:${bm};--bleed:calc(${bm} * .25);--bf:${fontSize};--pw:${pp.width};--par:${pp.ratio};--ph:${((rh ?? 1) / (rw ?? 1)).toFixed(4)}`;
 }
 
 function decorHtml(decor: PageDecor): { hdr: string; wm: string; hasHdr: string } {
@@ -358,13 +392,14 @@ export function buildSinglePage(
   bodyHtml: string, theme: BookTheme, margin: string, fontSize: string,
   decor: PageDecor, mode: DocMode,
 ): string {
+  const vars = pageVars(margin, fontSize, decor.paper);
   if (mode === 'book') {
     const { hdr, wm, hasHdr } = decorHtml(decor);
-    return `<div class="book-page theme-${theme}${hasHdr}" style="--bm:${margin};--bf:${fontSize}">
+    return `<div class="book-page theme-${theme}${hasHdr}" style="${vars}">
       ${hdr}${wm}<div class="page-inner">${bodyHtml}</div></div>`;
   }
   const modeClass = mode === 'notes' ? 'notes-page' : 'question-page';
-  return `<div class="book-page theme-${theme} ${modeClass}" style="--bm:${margin};--bf:${fontSize}">
+  return `<div class="book-page theme-${theme} ${modeClass}" style="${vars}">
     <div class="page-inner">${bodyHtml}</div></div>`;
 }
 
@@ -430,47 +465,122 @@ export function generateTOC(previewRoot: HTMLElement): void {
   previewRoot.querySelectorAll('.book-page .page-inner').forEach((page) => {
     page.querySelectorAll('h1,h2,h3').forEach((h) => {
       if (h.closest('.book-toc')) return;
-      const text = h.textContent?.trim() ?? '';
+      const sn = h.querySelector('.sn')?.textContent ?? '';
+      const rest = (h.textContent ?? '').slice(sn.length).trim();
+      const text = sn ? `${sn} ${rest}` : rest;
       if (text) headings.push({ tag: h.tagName.toLowerCase(), text });
     });
   });
 
-  const items = headings.length ? headings.map(({ tag, text }) => {
-    const indent = (tag === 'h1' || tag === 'h2') ? '' : 'padding-left:1.6em';
-    const bold   = (tag === 'h1' || tag === 'h2') ? 'font-weight:700' : 'color:#555';
-    const styles = [indent, bold].filter(Boolean).join(';');
-    return `<li style="${styles}">${text}</li>`;
-  }).join('') : '<li style="opacity:.5"><em>No headings found.</em></li>';
+  const items = headings.length ? headings.map(({ tag, text }) =>
+    `<li class="${tag === 'h3' ? 'toc-l3' : 'toc-l1'}">${esc(text)}</li>`).join('')
+    : '<li class="toc-l3"><em>No headings found.</em></li>';
 
-  const listHtml = `<ol style="list-style:none;padding:0;margin:0">${items}</ol>`;
+  const listHtml = `<ol>${items}</ol>`;
   tocBodies.forEach((b) => { (b as HTMLElement).innerHTML = listHtml; });
 }
 
-/** Highlight all code blocks inside a rendered preview root. */
-export function highlightCode(root: HTMLElement): void {
-  root.querySelectorAll('pre code').forEach((b) => hljs.highlightElement(b));
+/**
+ * Highlight all code blocks inside a root, then wrap every source line in a
+ * <span class="ln"> so long lines wrap cleanly in print and themes can number lines.
+ */
+export function highlightCode(root: ParentNode): void {
+  root.querySelectorAll('pre code').forEach((b) => {
+    if ((b as HTMLElement).dataset.lines) return;
+    hljs.highlightElement(b);
+    b.innerHTML = splitCodeLines(b.innerHTML);
+    (b as HTMLElement).dataset.lines = '1';
+  });
 }
 
-let mermaidReady = false;
+/** Split highlighted HTML into one span per line, closing and reopening spans that cross a newline. */
+export function splitCodeLines(html: string): string {
+  const lines: string[] = [];
+  const open: string[] = [];
+  let cur = '';
+  const re = /(<span\b[^>]*>)|(<\/span>)|([^<]+)|(<[^>]*>)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    if (m[1]) { open.push(m[1]); cur += m[1]; }
+    else if (m[2]) { open.pop(); cur += m[2]; }
+    else if (m[3] !== undefined) {
+      const parts = m[3].split('\n');
+      parts.forEach((part, i) => {
+        if (i > 0) { lines.push(cur + '</span>'.repeat(open.length)); cur = open.join(''); }
+        cur += part;
+      });
+    } else cur += m[4];
+  }
+  lines.push(cur);
+  // A trailing newline leaves an empty last line (possibly just reopened spans).
+  if (lines.length > 1 && lines[lines.length - 1]!.replace(/<[^>]*>/g, '') === '') lines.pop();
+  return lines.map((l) => `<span class="ln">${l.replace(/<[^>]*>/g, '') === '' ? l + ' ' : l}</span>`).join('');
+}
 
-/** Render any unprocessed .mermaid diagrams inside a root element. */
-export function renderMermaid(root: HTMLElement): void {
-  if (typeof mermaid === 'undefined' || !mermaid) return;
+/** Diagrams taller than this are scaled down to fit (≈ 14 cm). */
+const MAX_DIAGRAM_PX = 530;
+
+/** Keep tall diagrams within one page: cap the rendered height, keeping the aspect ratio. */
+export function fitDiagram(svg: SVGSVGElement): void {
+  const vb = svg.viewBox?.baseVal;
+  if (!vb || !vb.width || !vb.height) return;
+  const natural = parseFloat(svg.style.maxWidth) || vb.width;
+  const capW = (vb.width * MAX_DIAGRAM_PX) / vb.height;
+  if (capW < natural) svg.style.maxWidth = `${Math.round(capW)}px`;
+}
+
+let mermaidKey = '';
+
+/** Point Mermaid at a theme's palette and fonts (only re-initialises when it changes). */
+export function useMermaidTheme(theme: string, dark = false): boolean {
+  if (typeof mermaid === 'undefined' || !mermaid) return false;
+  const key = `${theme}:${dark ? 'dark' : 'light'}`;
+  if (key !== mermaidKey) {
+    mermaid.initialize(mermaidConfig(theme, dark));
+    mermaidKey = key;
+  }
+  return true;
+}
+
+/** Render any unprocessed .mermaid diagrams inside a root element in the theme's style. */
+export async function renderMermaid(root: HTMLElement, theme: BookTheme): Promise<void> {
+  if (!root.querySelector('.mermaid:not([data-processed])')) return;
+  await ensureThemeFonts(theme);
+  if (!useMermaidTheme(theme)) return;
   const nodes = root.querySelectorAll('.mermaid:not([data-processed])');
   if (!nodes.length) return;
-  if (!mermaidReady) {
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'loose',
-      theme: 'neutral',
-      fontSize: 14,
-      // SVG text labels (not HTML) so they don't inherit the page font, and
-      // useMaxWidth so every diagram scales to one standard container width
-      // (set in chrome.ts) — consistent size in every mode.
-      flowchart: { useMaxWidth: true, htmlLabels: false },
-      themeVariables: { fontSize: '14px' },
-    });
-    mermaidReady = true;
+  try {
+    await mermaid!.run({ nodes });
+  } catch { /* invalid diagram — Mermaid shows its error graphic */ }
+  root.querySelectorAll<SVGSVGElement>('.mermaid svg').forEach(fitDiagram);
+}
+
+let renderSeq = 0;
+
+/**
+ * Render every .mermaid block in a detached root to inline SVG (for the HTML
+ * and EPUB exports). Returns the SVG elements in document order; a diagram
+ * that fails to parse is left as its source text.
+ */
+export async function renderDiagramsInto(root: ParentNode, theme: BookTheme, dark = false): Promise<SVGSVGElement[]> {
+  const blocks = Array.from(root.querySelectorAll<HTMLElement>('.mermaid'));
+  if (!blocks.length) return [];
+  await ensureThemeFonts(theme);
+  if (!useMermaidTheme(theme, dark)) return [];
+  const out: SVGSVGElement[] = [];
+  for (const el of blocks) {
+    const src = el.textContent ?? '';
+    try {
+      const { svg } = await mermaid!.render(`bc-export-${++renderSeq}`, src);
+      el.innerHTML = svg;
+      el.setAttribute('data-processed', 'true');
+      const node = el.querySelector('svg');
+      if (node) { fitDiagram(node); out.push(node); }
+    } catch {
+      el.classList.add('mermaid-src');
+    }
   }
-  void mermaid.run({ nodes }).catch(() => { /* invalid diagram — leave source visible */ });
+  // Leave Mermaid configured for the on-screen pages again.
+  if (dark) mermaidKey = '';
+  return out;
 }

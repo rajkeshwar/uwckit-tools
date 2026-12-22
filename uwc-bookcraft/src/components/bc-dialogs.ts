@@ -226,7 +226,8 @@ export class BcDialogs extends LitElement {
         <ul class="print-tip-steps">
           <li><span class="snum">1</span>When the print dialog opens, click <code>More settings</code></li>
           <li><span class="snum">2</span>Uncheck <code>Headers and footers</code> to remove URLs &amp; page info</li>
-          <li><span class="snum">3</span>Set <code>Margins</code> to <code>None</code> for a clean edge-to-edge output</li>
+          <li><span class="snum">3</span>Leave <code>Margins</code> on <code>Default</code> — BookCraft sets the book margins, running head and page numbers</li>
+          <li><span class="snum">✓</span>Keep <code>Background graphics</code> on so code colours and diagram fills print</li>
           <li><span class="snum">4</span>Click <code>Save / Print</code> — done!</li>
         </ul>
         <div slot="footer" class="print-tip-actions">

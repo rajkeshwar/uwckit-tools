@@ -3,6 +3,8 @@
 
 interface MarkedRenderer {
   image: (href: string, title: string | null, text: string) => string;
+  /** Return false to fall back to marked's default code renderer. */
+  code: (code: string, infostring: string | undefined, escaped: boolean) => string | false;
   [key: string]: unknown;
 }
 
@@ -19,6 +21,7 @@ interface HljsStatic {
 interface MermaidStatic {
   initialize(config: Record<string, unknown>): void;
   run(opts: { nodes: ArrayLike<Element> }): Promise<void>;
+  render(id: string, text: string): Promise<{ svg: string }>;
 }
 
 declare const marked: MarkedStatic;

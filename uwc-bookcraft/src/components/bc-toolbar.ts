@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { LitElement, nothing, type TemplateResult } from 'lit';
 import { controller } from '../core/controller.js';
-import { DOC_MODE_OPTIONS, THEME_LABELS, type BookTheme, type DocMode, type MenuItem } from '../core/types.js';
+import { DOC_MODE_OPTIONS, type DocMode, type MenuItem } from '../core/types.js';
 
 interface UwcMenu extends HTMLElement { items: MenuItem[]; }
 interface UwcSelect extends HTMLElement { options: unknown[]; value: unknown; }

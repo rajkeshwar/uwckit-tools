@@ -126,7 +126,7 @@ export class BcApp extends LitElement {
             <uwc-splitter-panel id="preview-panel" size="38" min-size="25">
               <div class="pv-head">
                 <span class="panel-label">Preview</span>
-                <uwc-tag id="pv-info" value="A5 · 1 page" severity="secondary" size="small"></uwc-tag>
+                <uwc-tag id="pv-info" value="A4 · 1 page" severity="secondary" size="small"></uwc-tag>
                 <uwc-selectbutton id="preview-mode" class="pv-mode" size="small" label="Preview style"></uwc-selectbutton>
               </div>
               <div id="preview-scroll"></div>
