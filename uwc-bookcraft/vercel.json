@@ -30,7 +30,8 @@
   "functions": {
     "api/export-epub.js": {
       "memory": 512,
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "api/_fonts/**"
     }
   },
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../shared ../scripts ../seo ../package.json ../package-lock.json"
