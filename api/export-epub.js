@@ -34,6 +34,21 @@ const FONT_CSS_PREFIX = 'https://fonts.googleapis.com/css2?';
 const FONT_FILE_PREFIX = 'https://fonts.gstatic.com/';
 const IMAGE_EXT = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp', 'svg+xml': 'svg' };
 
+/**
+ * Faces embedded from ./_fonts instead of Google. Google's static TrueType
+ * files are cut at each axis default, so Shantell Sans arrives in its formal
+ * design (INFM 0). The Sketchbook theme needs INFM 55, and e-readers can't
+ * vary a static font, so these files are pre-built at INFM 55 (see _fonts/README.md).
+ * Keyed by family, then `${weight}${style}`.
+ */
+const BUNDLED_FONTS = {
+  'Shantell Sans': {
+    '400normal': 'ShantellSans-Informal-400.ttf',
+    '700normal': 'ShantellSans-Informal-700.ttf',
+    '400italic': 'ShantellSans-Informal-400i.ttf',
+  },
+};
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -165,8 +180,10 @@ async function embedFonts(fontsUrl) {
       const family = block.match(/font-family:\s*'([^']+)'/)?.[1];
       const style = block.match(/font-style:\s*(\w+)/)?.[1] || 'normal';
       const weight = block.match(/font-weight:\s*(\d+)/)?.[1] || '400';
-      const url = block.match(/url\((https:[^)]+\.ttf)\)/)?.[1];
-      if (!family || !url || !url.startsWith(FONT_FILE_PREFIX)) continue;
+      const remote = block.match(/url\((https:[^)]+\.ttf)\)/)?.[1];
+      if (!family || !remote || !remote.startsWith(FONT_FILE_PREFIX)) continue;
+      const bundled = BUNDLED_FONTS[family]?.[`${weight}${style}`];
+      const url = bundled ? new URL(`./_fonts/${bundled}`, import.meta.url).href : remote;
       const filename = `${family.replace(/[^a-z0-9]+/gi, '')}-${weight}${style === 'italic' ? 'i' : ''}.ttf`;
       if (fonts.some((f) => f.filename === filename)) continue;
       fonts.push({ filename, url });
