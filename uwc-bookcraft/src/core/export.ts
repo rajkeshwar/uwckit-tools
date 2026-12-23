@@ -369,11 +369,7 @@ export async function exportEPUB(ctx: ExportContext): Promise<EpubResult> {
     el.replaceWith(pre);
   });
 
-  // Theme styles hang off a .bk wrapper rather than <body>: many readers swap
-  // the <body> font for their own, which would turn body text into a plain
-  // printed face while headings keep the theme font.
-  const chapters = splitIntoChapters(bookTitle, root)
-    .map((c) => ({ ...c, content: `<div class="bk">${c.content}</div>` }));
+  const chapters = splitIntoChapters(bookTitle, root);
   const response = await fetch('/api/export-epub', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

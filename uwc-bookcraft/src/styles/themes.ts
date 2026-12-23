@@ -493,19 +493,16 @@ export function epubCss(id: string, dark: boolean): string {
 html,body{background:${tokens.paper};color:${tokens.ink}}
 body{margin:0;padding:0 .3em;font-size:1em}
 `;
-  // Each chapter's content sits in <div class="bk"> (see export.ts), and the
-  // theme is scoped to it, so a reader that overrides the <body> font keeps
-  // the theme's text face.
   const tail = `
-.bk h3 .sn,.bk h4 .sn{position:static;margin-right:.4em}
-.bk .book-cover{padding:3em 0 2.5em}
-.bk .callout{break-inside:auto}
-.bk .c-sidebar{float:none;width:auto;margin:1em 0}
-.bk .two-col{column-count:1}
-.bk .diagram img{width:auto;height:auto;max-width:100%}
-.bk .mermaid-src{white-space:pre-wrap;font-family:${tokens.mono};font-size:.8em;color:${tokens.muted}}
+body h3 .sn,body h4 .sn{position:static;margin-right:.4em}
+body .book-cover{padding:3em 0 2.5em}
+body .callout{break-inside:auto}
+body .c-sidebar{float:none;width:auto;margin:1em 0}
+body .two-col{column-count:1}
+body .diagram img{width:auto;height:auto;max-width:100%}
+body .mermaid-src{white-space:pre-wrap;font-family:${tokens.mono};font-size:.8em;color:${tokens.muted}}
 `;
-  let css = shell + (BASE + t.css).replace(/\.[BT](?=[\s{,:.[>])/g, '.bk') + tail;
+  let css = shell + (BASE + t.css).replace(/\.[BT](?=[\s{,:.[>])/g, 'body') + tail;
   for (let i = 0; i < 6 && css.includes('var(--t-'); i++) {
     css = css.replace(/var\(--t-([a-z0-9-]+)\)/g, (_m, k: string) => tokens[k] ?? 'initial');
   }
