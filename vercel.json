@@ -4,7 +4,7 @@
   "outputDirectory": "site-dist",
   "cleanUrls": false,
   "trailingSlash": true,
-  "functions": { "api/export-epub.js": { "memory": 512, "maxDuration": 30 } },
+  "functions": { "api/export-epub.js": { "memory": 512, "maxDuration": 30, "includeFiles": "api/_fonts/**" } },
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
