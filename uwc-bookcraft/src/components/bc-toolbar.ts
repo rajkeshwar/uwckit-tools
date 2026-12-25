@@ -114,7 +114,7 @@ export class BcToolbar extends LitElement {
     });
   }
 
-  /** Header controls: theme, preview mode, mobile pane switch and the Export split button. */
+  /** Header controls: theme, preview mode and the Export split button. */
   private async wireHeader(): Promise<void> {
     await Promise.all(['uwc-dropdown', 'uwc-selectbutton', 'uwc-splitbutton'].map((t) => customElements.whenDefined(t)));
     const c = controller;
@@ -127,16 +127,6 @@ export class BcToolbar extends LitElement {
       prev.addEventListener('uwc-change', (e) => {
         const v = (e as CustomEvent<{ value: 'book' | 'plain' }>).detail.value;
         if (v) c.setPreviewMode(v);
-      });
-    }
-
-    const pane = q<UwcSelect>('mobile-pane');
-    if (pane) {
-      pane.options = [{ label: 'Editor', value: 'editor', icon: 'pencil' }, { label: 'Preview', value: 'preview', icon: 'eye' }, { label: 'Settings', value: 'settings', icon: 'sliders' }];
-      pane.value = 'editor';
-      pane.addEventListener('uwc-change', (e) => {
-        const v = (e as CustomEvent<{ value: 'editor' | 'preview' }>).detail.value;
-        if (v) c.switchMobileTab(v);
       });
     }
 

@@ -67,7 +67,7 @@ export class PsBgStudioPanel extends LitElement {
     [hidden] { display: none !important; }
 
     /* ── Layout ── */
-    @media (min-width: 768px) { ps-collapsible-sidebar { order: 2; border-right: 0; border-left: 1px solid var(--uwc-border); } .canvas-area { order: 1; } }
+    @media (min-width: 769px) { ps-collapsible-sidebar { order: 2; border-right: 0; border-left: 1px solid var(--uwc-border); } .canvas-area { order: 1; } }
     .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: 100%; width: 100%; overflow: hidden; }
 
     .section { padding: 1rem 1.1rem; border-bottom: 1px solid var(--ps-border, #252a32); }
@@ -134,8 +134,8 @@ export class PsBgStudioPanel extends LitElement {
     .btn-row uwc-button { flex: 1; }
     .section > uwc-button + ps-progress-bar { margin-top: .75rem; }
 
-    @media (max-width: 767px) {
-      .split { display: flex; flex-direction: column; height: auto; }
+    @media (max-width: 768px) {
+      .split { display: flex; flex-direction: column; }
       .canvas-body { padding: 1rem; }
       .placeholder { min-width: 0; width: 100%; }
     }

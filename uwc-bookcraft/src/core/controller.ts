@@ -179,6 +179,8 @@ class AppController {
     if (crumbs && crumbs.dataset.title !== title) {
       crumbs.dataset.title = title;
       crumbs.model = [{ label: 'BookCraft' }, { label: title }];
+      const frame = document.querySelector('tools-frame') as (HTMLElement & { heading?: string }) | null;
+      if (frame) frame.heading = title;
     }
     (document.querySelector('bc-app') as (HTMLElement & { setOutline?: (h: Array<{ level: number; text: string; line: number }>) => void }) | null)
       ?.setOutline?.(this.headings());
@@ -246,6 +248,7 @@ class AppController {
       if (el) el.value = this.docMode;
     };
     setVal('#doc-mode-select');
+    setVal('#m-doc-mode');
     // Refresh the mode-aware toolbar menus, if the toolbar is present.
     (document.querySelector('bc-toolbar') as (HTMLElement & { applyMode?: (m: DocMode) => void }) | null)
       ?.applyMode?.(this.docMode);
@@ -547,15 +550,20 @@ class AppController {
     }
   }
 
-  // ── Mobile: one pane at a time (≤768px; ignored on desktop) ─
+  // ── Phones: one pane at a time (≤768px; ignored on desktop) ─
+  /** Show the Write or Preview pane; 'settings' opens the Design sheet over the live preview. */
   switchMobileTab(tab: 'editor' | 'preview' | 'settings'): void {
-    const app = document.querySelector('bc-app');
+    const app = document.querySelector('bc-app') as (HTMLElement & { view?: string }) | null;
+    if (tab === 'settings') {
+      if (!matchMedia('(max-width: 768px)').matches) return;
+      this.switchMobileTab('preview');
+      (document.getElementById('design-sheet') as (HTMLElement & { show?: () => void }) | null)?.show?.();
+      return;
+    }
     app?.classList.toggle('mv-editor', tab === 'editor');
     app?.classList.toggle('mv-preview', tab === 'preview');
-    app?.classList.toggle('mv-settings', tab === 'settings');
-    const sel = document.getElementById('mobile-pane') as (HTMLElement & { value?: string }) | null;
-    if (sel && sel.value !== tab) sel.value = tab;
-    if (tab === 'editor') this.editor?.focus({ preventScroll: true });
+    if (app) app.view = tab;
+    if (tab === 'preview') requestAnimationFrame(() => this.fitPreview());
   }
 }
 

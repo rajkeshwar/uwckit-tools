@@ -9,6 +9,15 @@
 //  Tool-specific navigation is passed as `nav` (PanelMenuItem[]); leaf
 //  clicks fire `frame-nav` { id }. Light/dark is persisted and announced
 //  with `scheme-change` { dark }.
+//
+//  Phones (≤768px): the status bar gives way to a bottom dock built from
+//  `dock` (DockItem[]): views and sheets as icon-over-label buttons, plus
+//  at most one raised primary action. A press fires `dock-select` { id };
+//  the tool decides whether that switches a pane or opens a uwc-drawer
+//  sheet, and reports the visible pane back through `dock-active`. The
+//  header drops its centre slot (tools move those controls into sheets),
+//  shows `heading` next to the menu button, and About moves into the
+//  drawer footer.
 // ═══════════════════════════════════════════════════════════════
 import { LitElement, html, css, type TemplateResult } from 'lit';
 import { MODULES, moduleHref } from './site.js';
@@ -20,6 +29,15 @@ export interface FrameNavItem {
   badge?: string;
   href?: string;
   items?: FrameNavItem[];
+}
+
+/** One button of the phone dock. `primary` renders the raised main action. */
+export interface DockItem {
+  id: string;
+  label: string;
+  icon: string;
+  primary?: boolean;
+  badge?: string;
 }
 
 interface SidebarEl extends HTMLElement {
@@ -35,6 +53,9 @@ export class ToolsFrame extends LitElement {
     module: { type: String },
     nav: { attribute: false },
     active: { type: String },
+    dock: { attribute: false },
+    dockActive: { type: String, attribute: 'dock-active' },
+    heading: { type: String },
     dark: { state: true },
     narrow: { state: true },
     collapsed: { state: true },
@@ -43,6 +64,12 @@ export class ToolsFrame extends LitElement {
   module = '';
   nav: FrameNavItem[] = [];
   active = '';
+  /** Phone dock buttons; empty keeps the status bar on phones too. */
+  dock: DockItem[] = [];
+  /** Id of the dock button shown as current (the visible pane). */
+  dockActive = '';
+  /** Short title shown beside the menu button on phones (defaults to the tool name). */
+  heading = '';
   dark = true;
   narrow = false;
   /** Desktop icon-rail state, mirrored from the sidebar's toggle event. */
@@ -54,7 +81,9 @@ export class ToolsFrame extends LitElement {
     :host { display: block; height: 100dvh; background: var(--uwc-surface-sunken); color: var(--uwc-text); font-family: var(--uwc-font-family); }
     .shell { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; }
     uwc-sidebar { height: 100%; }
-    .main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100%; }
+    /* Always the last column: on phones the sidebar leaves the grid (overlay drawer), and an
+       auto-placed .main would land in the auto column and leave the 1fr column as an empty strip. */
+    .main { grid-column: -2 / -1; grid-row: 1; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100%; }
     .hdr { --uwc-toolbar-radius: 0; --uwc-toolbar-border: 0; --uwc-toolbar-shadow: none; --uwc-toolbar-padding: .4rem .9rem;
       border-bottom: 1px solid var(--uwc-border); position: relative; z-index: 5; }
     .grp { display: flex; align-items: center; gap: .5rem; min-width: 0; }
@@ -74,7 +103,21 @@ export class ToolsFrame extends LitElement {
     .foot.rail .who { display: none; }
     @media print { :host { height: auto; } .shell, .main { display: block; height: auto; }
       uwc-sidebar, .hdr, .status { display: none; } .content { display: block; overflow: visible; } }
-    @media (max-width: 768px) { .hdr { --uwc-toolbar-padding: .3rem .5rem; } }
+    @media (max-width: 768px) { .hdr { --uwc-toolbar-padding: .3rem .5rem; --uwc-toolbar-min-height: 3.25rem; } }
+
+    /* ── Phones: compact header ── */
+    .m-title { display: flex; align-items: center; gap: .5rem; min-width: 0; font: 700 1rem var(--uwc-font-display); letter-spacing: -.01em; }
+    .m-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hdr.narrow [slot='start'] { flex: 1 1 auto; min-width: 0; }
+    .hdr.narrow [slot='end'] { gap: .15rem; flex: none; }
+
+    /* ── Phones: bottom dock (replaces the status bar) ── */
+    .dock { display: flex; align-items: center; gap: .25rem; padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom, 0px));
+      background: var(--uwc-surface); border-top: 1px solid var(--uwc-border); box-shadow: 0 -6px 18px -12px rgb(0 0 0 / .25); }
+    .dock .tab { flex: 1 1 0; min-width: 0; --uwc-btn-height: 3.1rem; --uwc-btn-padding-x: .15rem; --uwc-btn-gap: .2rem;
+      --uwc-btn-font-size-sm: .68rem; --uwc-btn-radius: 14px; }
+    .dock .tab:not([data-current]) { --uwc-btn-ghost-color: var(--uwc-text-secondary); }
+    .dock .fab { flex: none; margin: 0 .2rem; --uwc-btn-height: 3rem; }
   `;
 
   private get sidebar(): SidebarEl | null { return this.renderRoot.querySelector('uwc-sidebar'); }
@@ -126,6 +169,27 @@ export class ToolsFrame extends LitElement {
     this.dispatchEvent(new CustomEvent('frame-nav', { detail: { id: item.id }, bubbles: true, composed: true }));
   }
 
+  /** Phone dock: icon-over-label buttons for panes and sheets, plus one raised primary action. */
+  private renderDock(): TemplateResult {
+    const pick = (id: string): void => {
+      this.dispatchEvent(new CustomEvent('dock-select', { detail: { id }, bubbles: true, composed: true }));
+    };
+    return html`
+      <nav class="dock" aria-label="Views and actions">
+        ${this.dock.map((d) => {
+          if (d.primary) {
+            return html`<uwc-button class="fab" icon=${d.icon} icon-only rounded raised aria-label=${d.label}
+              @uwc-click=${() => pick(d.id)}></uwc-button>`;
+          }
+          const current = d.id === this.dockActive;
+          return html`<uwc-button class="tab" size="small" .iconPos=${'top'} icon=${d.icon} label=${d.label}
+            variant=${current ? 'primary' : 'secondary'} ?soft=${current} ?text=${!current}
+            ?data-current=${current} aria-current=${current ? 'page' : 'false'}
+            .badge=${d.badge} .badgeOverlay=${!!d.badge} @uwc-click=${() => pick(d.id)}></uwc-button>`;
+        })}
+      </nav>`;
+  }
+
   render(): TemplateResult {
     const mod = MODULES.find((m) => m.id === this.module);
     return html`
@@ -138,32 +202,36 @@ export class ToolsFrame extends LitElement {
           </a>
           <div slot="end" class=${this.collapsed && !this.narrow ? 'foot rail' : 'foot'}>
             <span class="who"><uwc-avatar label="UK" size="small"></uwc-avatar>Guest · on-device</span>
+            ${this.narrow ? html`<uwc-button variant="secondary" text icon-only size="small" icon="info-circle"
+              aria-label=${`About ${mod?.name ?? 'this tool'}`} @uwc-click=${() => { this.sidebar?.toggle(); this.openAbout(); }}></uwc-button>` : ''}
             <uwc-button variant="secondary" text icon-only size="small" icon=${this.dark ? 'sun' : 'moon'}
               aria-label="Toggle dark mode" @uwc-click=${() => this.applyScheme(!this.dark)}></uwc-button>
           </div>
         </uwc-sidebar>
 
         <div class="main">
-          <uwc-toolbar class="hdr" aria-label="Page header">
+          <uwc-toolbar class=${this.narrow ? 'hdr narrow' : 'hdr'} aria-label="Page header">
             <span slot="start" class="grp">
               <uwc-button class="burger" variant="secondary" text icon-only size="small" icon="layout-sidebar"
                 aria-label="Toggle navigation" @uwc-click=${() => this.sidebar?.toggle()}></uwc-button>
+              ${this.narrow ? html`<span class="m-title"><uwc-icon name=${mod?.icon ?? 'grid-1x2'} tile=${mod?.tone ?? 'primary'} size=".95rem"></uwc-icon><span>${this.heading || mod?.name || 'UWC Kit'}</span></span>` : ''}
               <slot name="header-start"></slot>
             </span>
-            <span slot="center" class="grp"><slot name="header-center"></slot></span>
+            ${this.narrow ? '' : html`<span slot="center" class="grp"><slot name="header-center"></slot></span>`}
             <span slot="end" class="grp">
               <slot name="header-end"></slot>
-              <uwc-button variant="secondary" outline size="small" icon="info-circle" label=${this.narrow ? '' : 'About'}
-                ?icon-only=${this.narrow} aria-label=${`About ${mod?.name ?? 'this tool'}`} @uwc-click=${() => this.openAbout()}></uwc-button>
+              ${this.narrow ? '' : html`<uwc-button variant="secondary" outline size="small" icon="info-circle" label="About"
+                aria-label=${`About ${mod?.name ?? 'this tool'}`} @uwc-click=${() => this.openAbout()}></uwc-button>`}
             </span>
           </uwc-toolbar>
 
           <div class="content"><slot></slot></div>
 
-          <uwc-toolbar class="status" aria-label="Status">
-            <span slot="start" class="grp"><slot name="status-start"></slot></span>
-            <span slot="end" class="grp"><slot name="status-end"></slot></span>
-          </uwc-toolbar>
+          ${this.narrow && this.dock.length ? this.renderDock() : html`
+            <uwc-toolbar class="status" aria-label="Status">
+              <span slot="start" class="grp"><slot name="status-start"></slot></span>
+              <span slot="end" class="grp"><slot name="status-end"></slot></span>
+            </uwc-toolbar>`}
         </div>
       </div>
     `;

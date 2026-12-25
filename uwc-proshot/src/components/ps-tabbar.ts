@@ -3,7 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { engine } from '../core/engine.js';
 
 /** Short tab labels / icons, matching the Lumen proposal's right-panel tabs. */
-const TAB: Record<string, { label: string; icon: string }> = {
+export const TAB: Record<string, { label: string; icon: string }> = {
   'bg-studio':      { label: 'Background', icon: 'image' },
   'smart-crop':     { label: 'Crop',       icon: 'crop' },
   enhance:          { label: 'Enhance',    icon: 'magic' },
