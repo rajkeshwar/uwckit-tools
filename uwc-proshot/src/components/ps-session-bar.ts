@@ -17,6 +17,12 @@ export class PsSessionBar extends LitElement {
       background-color: var(--uwc-surface-sunken); background-size: cover; background-position: center; cursor: pointer; }
     .film[aria-current] { border-color: var(--uwc-color-primary); }
     uwc-fileupload { width: auto; }
+    /* Phones: a slim film strip so the stage keeps the screen. */
+    @media (max-width: 768px) {
+      :host { min-height: 0; padding: .5rem .75rem; gap: .5rem; }
+      .label { display: none; }
+      .film { width: 40px; height: 52px; }
+    }
   `;
   @state() private _n = 0;
   private readonly _chg = () => { this._n++; };

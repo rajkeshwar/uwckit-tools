@@ -41,6 +41,10 @@ export class RfHeader extends LitElement {
   syncMode(mode: DocMode): void {
     const sel = byId<UwcSelect>('mode-switch');
     if (sel) sel.value = mode;
+    const msel = byId<UwcSelect>('m-mode-switch');
+    if (msel) msel.value = mode;
+    // The phone dock swaps ATS for Photo in Bio Data mode.
+    (document.querySelector('rf-app') as (HTMLElement & { requestUpdate?: () => void }) | null)?.requestUpdate?.();
     this.refresh();
   }
 

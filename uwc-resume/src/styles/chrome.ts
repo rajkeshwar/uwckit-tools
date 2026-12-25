@@ -67,26 +67,29 @@ rf-inspector uwc-flex{text-align:left}
 .print-tip-steps code{background:var(--uwc-surface-sunken);border-radius:6px;padding:1px 6px;font-family:var(--uwc-font-mono);font-size:.78rem}
 .print-tip-actions{display:flex;gap:.5rem;justify-content:flex-end}
 
-/* ═══════════════ MOBILE: one pane at a time ═══════════════ */
-.mobile-tabs{display:none}
+/* ═══════════════ PHONES: one pane at a time, sheets for the rest ═══════════════ */
+/* Panes are picked from the frame's bottom dock; Design and Export are uwc-drawer sheets. */
+#design-sheet,#export-sheet{--uwc-drawer-content-padding:.75rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+#design-sheet rf-inspector{padding:0}
 @media screen and (max-width:768px){
-  .mobile-tabs{display:inline-flex;margin:.5rem .75rem}
-  .hide-sm,#mode-switch{display:none}
-  .doc-title uwc-tag,.doc-title strong{display:none}
+  .hide-sm,#mode-switch{display:none!important}
+  .doc-title{display:none}
+  /* No splitter on phones: hide its gutters and give the active pane the whole workspace. */
+  #main{--uwc-splitter-border:none;--uwc-splitter-radius:0}
+  #main > .uwc-splitter__gutter{display:none!important}
   #main uwc-splitter-panel{display:none!important}
   rf-app.mv-editor #editor-panel,
-  rf-app.mv-preview #preview-panel,
-  rf-app.mv-inspector #inspector-panel{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0;border-right:none}
-  #editor{font-size:.9rem;padding:.75rem}
+  rf-app.mv-preview #preview-panel{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0;border-right:none}
+  #editor{font-size:.95rem;padding:.9rem 1rem;line-height:1.6}
   #preview-scroll{padding:.75rem .5rem 1.5rem;overflow-x:auto}
-  #print-tip{display:none}
+  #app-toast::part(container){bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
 }
 
 /* ═══════════════ PRINT (direct Ctrl+P fallback) ═══════════════ */
 @media print{
   @page{size:A4;margin:0}
   html,body{background:#fff!important}
-  #editor-panel,#inspector-panel,.panel-bar,.mobile-tabs,uwc-toast,#photo-input,[slot^="header"],[slot^="status"]{display:none!important}
+  #editor-panel,#inspector-panel,.panel-bar,uwc-toast,#photo-input,[slot^="header"],[slot^="status"]{display:none!important}
   #workspace,#main,#preview-panel,#preview-scroll{position:static!important;height:auto!important;overflow:visible!important;display:block!important;background:#fff!important;padding:0!important}
   .resume-page{box-shadow:none!important;width:210mm!important;margin:0 auto!important;page-break-after:always;zoom:1!important}
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}

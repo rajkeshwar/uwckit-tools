@@ -111,6 +111,8 @@ class AppController {
       const name = md.match(/^#\s+(.+)$/m)?.[1]?.trim();
       const dn = document.getElementById('doc-name');
       if (dn) dn.textContent = name ? `${name} — Résumé` : 'Untitled résumé';
+      const frame = document.querySelector('tools-frame') as (HTMLElement & { heading?: string }) | null;
+      if (frame) frame.heading = name || 'Untitled résumé';
     }
     this.estimatePages();
     this.syncInspector();

@@ -9,9 +9,15 @@ export const PANEL_OVERRIDES = css`
   uwc-splitter-panel { min-height: 0; }
   .canvas-area { background: var(--uwc-surface-sunken) !important; height: 100%; }
   ps-collapsible-sidebar { height: 100%; box-sizing: border-box; border-right: 0 !important; }
-  @media (max-width: 767px) {
-    .split, uwc-splitter-panel { display: block !important; width: 100% !important; height: auto !important; flex: none !important; }
-    .canvas-area { height: auto; }
+  /* Phones: no splitter — the stage fills the screen and the controls live in
+     a bottom sheet (see ps-collapsible-sidebar), so gutter and tab rail go. */
+  @media (max-width: 768px) {
+    .split { flex-direction: column !important; }
+    .split > .uwc-splitter__gutter, ps-tabbar { display: none !important; }
+    .split > uwc-splitter-panel:first-of-type { flex: 1 1 auto !important; width: 100% !important; min-height: 0; }
+    .split > uwc-splitter-panel:last-of-type { flex: 0 0 0 !important; width: 0 !important; height: 0 !important; min-height: 0; overflow: hidden; }
+    .canvas-toolbar { padding: .4rem .75rem 0 !important; min-height: 0; }
+    .canvas-body { padding: .75rem !important; }
   }
   .canvas-body { align-items: center; }
   .canvas-body > * { zoom: var(--ps-zoom, 1); }

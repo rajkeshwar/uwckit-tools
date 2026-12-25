@@ -55,7 +55,7 @@ export class PsEnhancePanel extends LitElement {
     :host { display: flex; flex: 1; overflow: hidden; min-height: 0; }
     [hidden] { display: none !important; }
 
-    @media (min-width: 768px) { ps-collapsible-sidebar { order: 2; border-right: 0; border-left: 1px solid var(--uwc-border); } .canvas-area { order: 1; } }
+    @media (min-width: 769px) { ps-collapsible-sidebar { order: 2; border-right: 0; border-left: 1px solid var(--uwc-border); } .canvas-area { order: 1; } }
     .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: 100%; width: 100%; overflow: hidden; }
     .section { padding: 1rem 1.1rem; border-bottom: 1px solid var(--ps-border,#252a32); }
     .section-title { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ps-muted,#6b7280); margin-bottom: 0.75rem; }
@@ -76,8 +76,8 @@ export class PsEnhancePanel extends LitElement {
     .btn-row uwc-button { flex: 1; }
     .section > uwc-button + ps-progress-bar { margin-top: .75rem; }
 
-    @media (max-width: 767px) {
-      .split { display: flex; flex-direction: column; height: auto; }
+    @media (max-width: 768px) {
+      .split { display: flex; flex-direction: column; }
     }
   `, PANEL_OVERRIDES];
 

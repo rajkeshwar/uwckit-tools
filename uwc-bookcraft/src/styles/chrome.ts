@@ -108,25 +108,31 @@ html[data-uwc-color-scheme="dark"] #preview-scroll{background:#2a2f4a}
 .ai-tags-title{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
 html[data-uwc-color-scheme="light"] .ai-hero{background:linear-gradient(135deg,#1e1245 0%,#2e1f6e 40%,#1a2a6e 100%)}
 
-/* ═══════════════ MOBILE: one pane at a time ═══════════════ */
-.mobile-tabs{display:none}
+/* ═══════════════ PHONES: one pane at a time, sheets for the rest ═══════════════ */
+/* Panes are picked from the frame's bottom dock; Design and Export are uwc-drawer sheets. */
+#design-sheet,#export-sheet{--uwc-drawer-content-padding:.75rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+#design-sheet bc-inspector{display:block;padding:0}
+#design-sheet bc-inspector uwc-tabs{--uwc-tabs-panel-padding:.75rem 0 0}
 @media (max-width:768px){
-  .mobile-tabs{display:inline-flex;margin:.5rem .75rem}
-  .hide-sm,#doc-mode-select{display:none}
-  .doc-title strong{display:none}
+  .hide-sm,#doc-mode-select{display:none!important}
+  /* No splitter on phones: hide its gutters and give the active pane the whole workspace. */
+  #main{--uwc-splitter-border:none;--uwc-splitter-radius:0}
+  #main > .uwc-splitter__gutter{display:none!important}
   #main uwc-splitter-panel{display:none!important}
   bc-app.mv-editor #editor-panel,
-  bc-app.mv-preview #preview-panel,
-  bc-app.mv-settings #inspector-panel{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0}
-  #editor{font-size:.9rem;padding:.75rem}
+  bc-app.mv-preview #preview-panel{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0}
+  #editor{font-size:.95rem;padding:.9rem 1rem;line-height:1.6}
+  .fmt-bar{--uwc-toolbar-padding:.25rem .5rem}
+  .pv-head{padding:.5rem .75rem}
+  .pv-head .panel-label{display:none}
   #preview-scroll{padding:.75rem .5rem 1.5rem}
-  #statusbar #status-msg,#statusbar #sb-read{display:none}
+  #app-toast::part(container){bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
 }
 
 /* ═══════════════ PRINT ═══════════════ */
 @media print{
   html,body{background:#fff}
-  .fmt-bar,.panel-bar,.mobile-tabs,uwc-toast,[slot^="header"],[slot^="status"]{display:none!important}
+  .fmt-bar,.panel-bar,uwc-toast,[slot^="header"],[slot^="status"]{display:none!important}
   #workspace,#main,#preview-panel{position:static!important;display:block!important;height:auto!important;overflow:visible!important}
   #editor-panel,#inspector-panel{display:none!important}
   #preview-panel{width:100%}
